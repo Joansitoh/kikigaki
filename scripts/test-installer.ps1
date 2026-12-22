@@ -1,10 +1,11 @@
-﻿# Tests Glosa-Setup.exe in a temporary folder, without touching WhatsApp:
+﻿# Tests the installer in a temporary folder, without touching WhatsApp:
 # installs, updates and removes. -Window repeats it by pressing the buttons.
-param([switch]$Window, [string]$Setup = "$PSScriptRoot\..\installer\bin\Release\net48\Glosa-Setup.exe")
+param([switch]$Window, [string]$Setup)
 $ErrorActionPreference = 'Stop'
-$Setup = (Resolve-Path $Setup).Path
-$dir = Join-Path ([IO.Path]::GetTempPath()) "glosa-test-$([guid]::NewGuid().ToString('N'))"
 $version = (Get-Content "$PSScriptRoot\..\extension\manifest.json" -Raw | ConvertFrom-Json).version
+if (-not $Setup) { $Setup = "$PSScriptRoot\..\installer\bin\Release\net48\kikigaki-$version-windows-setup.exe" }
+$Setup = (Resolve-Path $Setup).Path
+$dir = Join-Path ([IO.Path]::GetTempPath()) "kikigaki-test-$([guid]::NewGuid().ToString('N'))"
 
 function Invoke-Setup([string]$Action, [string]$Expected) {
     $run = Start-Process $Setup "$Action --lang en --test-dir `"$dir`"" -PassThru -RedirectStandardOutput "$dir\out.txt" -RedirectStandardError "$dir\err.txt"
@@ -42,14 +43,18 @@ function Invoke-Window([string]$Language, [string]$Button, [string]$Close) {
 New-Item -ItemType Directory $dir | Out-Null
 try {
     foreach ($i in 1..2) {
-        Invoke-Setup '--install' 'Glosa is installed.*'
+        Invoke-Setup '--install' 'Kikigaki is installed.*'
         $installed = (Get-Content "$dir\app\extension\manifest.json" -Raw | ConvertFrom-Json).version
         if ($installed -ne $version) { throw "Installed version: $installed; expected: $version" }
     }
+    # A copy left by Glosa, the previous name, is deleted when installing.
+    Copy-Item "$dir\app" "$dir\Glosa" -Recurse
+    Invoke-Setup '--install' 'Kikigaki is installed.*'
+    if (Test-Path "$dir\Glosa") { throw 'The copy of Glosa is still there.' }
     # "removed" only shows if WebView2 had it registered in the profile.
-    Invoke-Setup '--uninstall' 'Glosa has been removed.*'
+    Invoke-Setup '--uninstall' 'Kikigaki has been removed.*'
     if (Test-Path "$dir\app") { throw 'Files left after removing it.' }
-    Invoke-Setup '--uninstall' 'Glosa was not installed.*'
+    Invoke-Setup '--uninstall' 'Kikigaki was not installed.*'
     if ($Window) {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
         Invoke-Window es 'Instalar' 'Cerrar'

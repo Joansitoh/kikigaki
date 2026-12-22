@@ -1,6 +1,6 @@
 // The only module that knows WhatsApp's HTML. Checked with 2.3000.1060370297.
 // Whatever depends on its internal code is in page.js.
-globalThis.glosaDom = {
+globalThis.kikigakiDom = {
   findVoiceNotes: () => document.querySelectorAll('[data-testid="ptt_audio_body"]'),
 
   attach(note, button, panel) {
@@ -18,28 +18,28 @@ globalThis.glosaDom = {
 
   // page.js answers synchronously by writing the key on the note.
   keyOf(note) {
-    note.dispatchEvent(new CustomEvent("glosa:identify", { bubbles: true }));
-    return note.dataset.glosaKey ?? null;
+    note.dispatchEvent(new CustomEvent("kikigaki:identify", { bubbles: true }));
+    return note.dataset.kikigakiKey ?? null;
   },
 
   // Moves the note to that second without playing it. page.js cancels the event
   // when it succeeds.
   seek(note, time, duration) {
     const detail = JSON.stringify({ time, duration });
-    return !note.dispatchEvent(new CustomEvent("glosa:seek", { bubbles: true, cancelable: true, detail }));
+    return !note.dispatchEvent(new CustomEvent("kikigaki:seek", { bubbles: true, cancelable: true, detail }));
   },
 
   readAudio(note) {
     const request = crypto.randomUUID();
     return new Promise((resolve, reject) => {
       const onMessage = ({ source, data }) => {
-        if (source !== window || data?.source !== "glosa-page" || data.request !== request) return;
+        if (source !== window || data?.source !== "kikigaki-page" || data.request !== request) return;
         window.removeEventListener("message", onMessage);
         if (data.audio) resolve(new Uint8Array(data.audio));
         else reject(Object.assign(new Error(data.error), { code: data.error }));
       };
       window.addEventListener("message", onMessage);
-      note.dispatchEvent(new CustomEvent("glosa:read-audio", { bubbles: true, detail: request }));
+      note.dispatchEvent(new CustomEvent("kikigaki:read-audio", { bubbles: true, detail: request }));
     });
   },
 };

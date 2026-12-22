@@ -1,12 +1,12 @@
-<h1 align="center">Glosa</h1>
+<h1 align="center">Kikigaki</h1>
 
 <p align="center">
   <strong>Transcribes WhatsApp Desktop voice notes on your PC, without sending them to any service.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Joansitoh/glosa/releases/latest"><img src="https://img.shields.io/github/v/release/Joansitoh/glosa?color=21c063" alt="Latest version"></a>
-  <a href="https://github.com/Joansitoh/glosa/actions/workflows/build.yml"><img src="https://github.com/Joansitoh/glosa/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+  <a href="https://github.com/Joansitoh/kikigaki/releases/latest"><img src="https://img.shields.io/github/v/release/Joansitoh/kikigaki?color=21c063" alt="Latest version"></a>
+  <a href="https://github.com/Joansitoh/kikigaki/actions/workflows/build.yml"><img src="https://github.com/Joansitoh/kikigaki/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
   <img src="https://img.shields.io/badge/WhatsApp_Desktop-Windows-0078D4" alt="WhatsApp Desktop for Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
@@ -15,7 +15,7 @@
   <img src="docs/screenshot.png" width="420" alt="A voice note with the transcribe button next to play and the text below">
 </p>
 
-*Glosa* is Spanish for a note written beside a text to explain it.
+*Kikigaki* (聞き書き) is Japanese for writing down what you hear. It is also the tradition of putting on paper what people tell aloud.
 
 > Unofficial project, not affiliated with WhatsApp or Meta.
 
@@ -32,13 +32,13 @@
 
 You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.microsoft.com/detail/9NKSQGP7F2NH), opened at least once. **You don't need to be an administrator.**
 
-1. Download [**Glosa-Setup.exe**](https://github.com/Joansitoh/glosa/releases/latest/download/Glosa-Setup.exe).
+1. Download `kikigaki-<version>-windows-setup.exe` from the [**latest release**](https://github.com/Joansitoh/kikigaki/releases/latest).
 2. Open it and click **Install**. If WhatsApp is open, it closes and opens again.
-3. On a voice note, click the icon next to the play button. The first time, Glosa asks to download the speech model (660 MB).
+3. On a voice note, click the icon next to the play button. The first time, Kikigaki asks to download the speech model (660 MB).
 
-The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/glosa/releases).
+The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/kikigaki/releases).
 
-**To update or remove Glosa**, open the installer again. It doesn't update itself. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**To update Kikigaki**, download and open the installer of the new version: it doesn't update itself. **To remove it**, open the installer again. If you had Glosa, its previous name, installing Kikigaki replaces it. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 <details>
 <summary>Install from source, without the .exe</summary>
@@ -49,14 +49,14 @@ Download the repository and run this in its folder:
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Restart
 ```
 
-`-Restart` closes WhatsApp and opens it again. Add `-Uninstall` to remove Glosa.
+`-Restart` closes WhatsApp and opens it again. Add `-Uninstall` to remove Kikigaki.
 
 </details>
 
 ## Privacy
 
 - Neither audio nor text leaves your PC.
-- Glosa only connects to the Internet to download the model from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
+- Kikigaki only connects to the Internet to download the model from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
 - Transcripts aren't saved: they are gone when WhatsApp closes.
 - No telemetry and no logs. It never sends messages.
 
@@ -77,7 +77,7 @@ Measured on a laptop with an Intel Core i5-1235U and 16 GB of memory, using publ
 
 ## How it works
 
-WhatsApp Desktop is WhatsApp Web inside WebView2. Glosa is a Manifest V3 extension registered in that profile, without modifying WhatsApp's files.
+WhatsApp Desktop is WhatsApp Web inside WebView2. Kikigaki is a Manifest V3 extension registered in that profile, without modifying WhatsApp's files.
 
 | Part | What it does |
 |---|---|
@@ -85,18 +85,18 @@ WhatsApp Desktop is WhatsApp Web inside WebView2. Glosa is a Manifest V3 extensi
 | `extension/content.js` | The state of each note: what is being transcribed and what came out |
 | `extension/view.js`, `strings.js` | What you see: the button, the progress and the text, in each language |
 | `extension/engine/` | Downloads the model, splits the audio and transcribes it in a hidden document |
-| `installer/` | `Glosa-Setup.exe`: copies the extension and registers it in WhatsApp's profile |
+| `installer/` | The installer: copies the extension and registers it in WhatsApp's profile |
 
 The model is NVIDIA's [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), run with [ONNX Runtime Web](https://onnxruntime.ai). It was compared with Whisper large-v3-turbo on the integrated graphics: on the same 10 sentences, Whisper got more words wrong (8.4% against 3.7%) and took over 4 times longer.
 
 ## Risks
 
 - WhatsApp's terms don't allow unofficial extensions. Use it at your own risk.
-- It reads the audio through WhatsApp's internal code. An update may break it; if so, Glosa says it below the note.
+- It reads the audio through WhatsApp's internal code. An update may break it; if so, Kikigaki says it below the note.
 
 ## What's next
 
-Translating messages and summarizing conversations. For now, Glosa only transcribes.
+Translating messages and summarizing conversations. For now, Kikigaki only transcribes.
 
 ## Development
 
@@ -104,7 +104,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Glosa's code is under the [MIT](LICENSE) license. It uses third-party work:
+Kikigaki's code is under the [MIT](LICENSE) license. It uses third-party work:
 
 - **Parakeet TDT 0.6b v3**, by NVIDIA, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downloaded [converted to ONNX and quantized to int8](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) by istupakov.
 - **ONNX Runtime Web** 1.31.1, by Microsoft, under [MIT](extension/vendor/onnxruntime-web/LICENSE).

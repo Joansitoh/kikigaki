@@ -2,6 +2,11 @@
 
 Versions follow [SemVer](https://semver.org/). The number comes from `extension/manifest.json`.
 
+## 0.3.0
+
+- Glosa is now called **Kikigaki**. The installer is now `kikigaki-0.3.0-windows-setup.exe`, with the version in its name.
+- Installing it replaces Glosa and keeps the downloaded model.
+
 ## 0.2.0
 
 - `Glosa-Setup.exe` installer: installs, updates and removes Glosa without a terminal or administrator rights.

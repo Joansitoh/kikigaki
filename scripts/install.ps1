@@ -1,4 +1,4 @@
-﻿# Installs Glosa in WhatsApp Desktop for the current user, without administrator.
+﻿# Installs Kikigaki in WhatsApp Desktop for the current user, without administrator.
 # Registers the extension once in WhatsApp's WebView2 profile; from then on it
 # always loads, however WhatsApp is opened. It doesn't modify WhatsApp's files.
 #
@@ -24,14 +24,20 @@ $SdkSha256  = 'CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B'
 
 if ($TestDir) {
     $TestDir = (New-Item -ItemType Directory -Force $TestDir).FullName
-    $profileRoot = "$TestDir\profile"; $installDir = "$TestDir\app"
+    $profileRoot = "$TestDir\profile"; $installDir = "$TestDir\app"; $previousDir = "$TestDir\Glosa"
 } else {
-    $profileRoot = Split-Path $UserData; $installDir = "$env:LOCALAPPDATA\Glosa"
+    $profileRoot = Split-Path $UserData; $installDir = "$env:LOCALAPPDATA\Kikigaki"
+    $previousDir = "$env:LOCALAPPDATA\Glosa" # its name up to 0.2.0
     if (-not (Test-Path $UserData)) { throw 'WhatsApp Desktop data not found. Install it from the Microsoft Store, open it once and try again.' }
 }
 
+function Remove-Copy([string]$Dir) {
+    if (Test-Path "$Dir\extension") { Remove-Item "$Dir\extension" -Recurse -Force }
+    if ((Test-Path $Dir) -and -not (Get-ChildItem $Dir -Force)) { Remove-Item $Dir -Force }
+}
+
 function Get-WebViewSdk {
-    $dir = "$env:TEMP\glosa-webview2-$SdkVersion"
+    $dir = "$env:TEMP\kikigaki-webview2-$SdkVersion"
     $package = "$dir\sdk.zip"
     New-Item -ItemType Directory -Force $dir | Out-Null
     if (-not (Test-Path $package) -or (Get-FileHash $package -Algorithm SHA256).Hash -ne $SdkSha256) {
@@ -48,23 +54,24 @@ function Get-WebViewSdk {
 
 $sdk = Get-WebViewSdk
 Add-Type -Path $sdk.Core
-Add-Type -TypeDefinition (Get-Content "$PSScriptRoot\..\installer\GlosaSetup.cs" -Raw -Encoding UTF8) -ReferencedAssemblies $sdk.Core, System.Windows.Forms, System.Core
+Add-Type -TypeDefinition (Get-Content "$PSScriptRoot\..\installer\KikigakiSetup.cs" -Raw -Encoding UTF8) -ReferencedAssemblies $sdk.Core, System.Windows.Forms, System.Core
 
 $wasRunning = -not $TestDir -and (Get-Process WhatsApp.Root -ErrorAction Ignore)
 if (-not $TestDir) { Stop-WhatsApp -Restart:$Restart }
 try {
     if ($Uninstall) {
-        "Glosa: $([GlosaSetup]::Run($sdk.Loader, $profileRoot, $null, $ExtensionId))."
-        if (Test-Path "$installDir\extension") { Remove-Item "$installDir\extension" -Recurse -Force }
+        "Kikigaki: $([KikigakiSetup]::Run($sdk.Loader, $profileRoot, $null, $ExtensionId))."
+        Remove-Copy $installDir
     } else {
         # Own copy: WhatsApp reads the extension from this folder on every start.
-        if (Test-Path "$installDir\extension") { Remove-Item "$installDir\extension" -Recurse -Force }
+        Remove-Copy $installDir
         New-Item -ItemType Directory -Force $installDir | Out-Null
         Copy-Item $Extension "$installDir\extension" -Recurse
-        $id = [GlosaSetup]::Run($sdk.Loader, $profileRoot, "$installDir\extension", $null)
+        $id = [KikigakiSetup]::Run($sdk.Loader, $profileRoot, "$installDir\extension", $null)
         if ($id -ne $ExtensionId) { throw "Unexpected extension id: $id" }
-        "Glosa installed in $installDir."
+        "Kikigaki installed in $installDir."
     }
+    Remove-Copy $previousDir
     Wait-WebViewExit $profileRoot
 } finally {
     if ($wasRunning) { Start-Process "shell:AppsFolder\$FamilyName!App" }

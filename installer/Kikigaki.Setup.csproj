@@ -3,17 +3,18 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>Glosa-Setup</AssemblyName>
+    <!-- The version is the extension's. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\extension\manifest.json')), '"version": "([^"]+)"').Groups[1].Value)</Version>
+    <!-- No architecture in the name: the .exe carries the WebView2 loader for x64, x86 and ARM64. -->
+    <AssemblyName>kikigaki-$(Version)-windows-setup</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>
     <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Product>Glosa</Product>
+    <Product>Kikigaki</Product>
     <Company>Joansitoh</Company>
-    <AssemblyTitle>Glosa installer</AssemblyTitle>
-    <!-- The version is the extension's. -->
-    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\extension\manifest.json')), '"version": "([^"]+)"').Groups[1].Value)</Version>
+    <AssemblyTitle>Kikigaki installer</AssemblyTitle>
     <!-- Declared below: otherwise it is only added on machines that lack it. -->
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

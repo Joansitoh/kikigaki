@@ -78,20 +78,20 @@ function createHost(tag, style, ...children) {
 
 const clock = (time) => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
 
-globalThis.createGlosaView = ({ onToggle, onAction, onWord, onCopy }) => {
+globalThis.createKikigakiView = ({ onToggle, onAction, onWord, onCopy }) => {
   const main = element("button", { type: "button", onclick: onToggle },
     // A sound wave over two lines of text.
     svg("icon", "0 0 24 24", "path", { d: "M4 7v3M8 4v9M12 6v5M16 3v11M20 7v3M4 18h16M4 22h9" }),
     svg("ring", "0 0 32 32", "circle", { cx: 16, cy: 16, r: 14.5, pathLength: 100 }));
   const text = element("p", { className: "text" });
   const status = element("p", { className: "status", role: "status" });
-  const progress = element("progress", { max: 1, ariaLabel: glosaStrings.modelDownload });
+  const progress = element("progress", { max: 1, ariaLabel: kikigakiStrings.modelDownload });
   const action = element("button", { type: "button", onclick: onAction });
-  const copy = element("button", { type: "button", textContent: glosaStrings.copy });
+  const copy = element("button", { type: "button", textContent: kikigakiStrings.copy });
   const content = element("div", { className: "content" }, text, status, progress, element("div", { className: "actions" }, action, copy));
   const fold = element("div", { className: "fold" }, content);
-  const button = createHost("glosa-button", BUTTON_STYLE, main);
-  const panel = createHost("glosa-transcript", PANEL_STYLE, fold);
+  const button = createHost("kikigaki-button", BUTTON_STYLE, main);
+  const panel = createHost("kikigaki-transcript", PANEL_STYLE, fold);
 
   // One element per word, to know which one is clicked.
   text.addEventListener("click", ({ target }) => {
@@ -99,8 +99,8 @@ globalThis.createGlosaView = ({ onToggle, onAction, onWord, onCopy }) => {
   });
   copy.addEventListener("click", async () => {
     await onCopy();
-    copy.textContent = glosaStrings.copied;
-    setTimeout(() => { copy.textContent = glosaStrings.copy; }, 1500);
+    copy.textContent = kikigakiStrings.copied;
+    setTimeout(() => { copy.textContent = kikigakiStrings.copy; }, 1500);
   });
 
   // The height follows the content, so opening, closing and growing animate alike.
@@ -114,7 +114,7 @@ globalThis.createGlosaView = ({ onToggle, onAction, onWord, onCopy }) => {
     const added = words.slice(text.childElementCount);
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / added.length);
     text.append(...added.flatMap((word, i) => {
-      const span = element("span", { textContent: word.text, title: glosaStrings.goTo(clock(word.time)) });
+      const span = element("span", { textContent: word.text, title: kikigakiStrings.goTo(clock(word.time)) });
       span.dataset.time = word.time;
       span.style.setProperty("--delay", `${Math.round(i * stagger)}ms`);
       return [span, " "];

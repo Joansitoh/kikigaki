@@ -11,16 +11,16 @@ const megabytes = (bytes) => Math.round(bytes / 1e6);
 const fail = (code) => Object.assign(new Error(code), { code });
 
 function describe(entry) {
-  const base = { label: glosaStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
-  const busy = { ...base, busy: true, label: glosaStrings.transcribing };
+  const base = { label: kikigakiStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
+  const busy = { ...base, busy: true, label: kikigakiStrings.transcribing };
   switch (entry?.state) {
-    case "audio": return { ...busy, status: glosaStrings.readingAudio };
-    case "waiting": return { ...busy, status: glosaStrings.preparing };
-    case "loading": return { ...busy, status: glosaStrings.loadingModel };
+    case "audio": return { ...busy, status: kikigakiStrings.readingAudio };
+    case "waiting": return { ...busy, status: kikigakiStrings.preparing };
+    case "loading": return { ...busy, status: kikigakiStrings.loadingModel };
     case "download":
       return {
         ...busy,
-        status: glosaStrings.downloading(megabytes(entry.received), megabytes(entry.total)),
+        status: kikigakiStrings.downloading(megabytes(entry.received), megabytes(entry.total)),
         downloading: true,
         value: entry.received / entry.total,
       };
@@ -28,27 +28,27 @@ function describe(entry) {
       return {
         ...busy,
         words: entry.words,
-        status: entry.words.length ? "" : glosaStrings.transcribing,
+        status: entry.words.length ? "" : kikigakiStrings.transcribing,
         value: entry.total > 1 ? Math.max(0.05, entry.done / entry.total) : undefined,
       };
     case "need-model":
       return {
         ...base,
-        label: glosaStrings.close,
-        status: glosaStrings.needModel(megabytes(entry.bytes)),
-        action: glosaStrings.download,
+        label: kikigakiStrings.close,
+        status: kikigakiStrings.needModel(megabytes(entry.bytes)),
+        action: kikigakiStrings.download,
       };
     case "done":
-      if (!entry.words.length) return { ...base, status: glosaStrings.noSpeech, action: glosaStrings.retry };
+      if (!entry.words.length) return { ...base, status: kikigakiStrings.noSpeech, action: kikigakiStrings.retry };
       return {
         ...base,
-        label: entry.open ? glosaStrings.hide : glosaStrings.show,
+        label: entry.open ? kikigakiStrings.hide : kikigakiStrings.show,
         words: entry.words,
         status: entry.notice ?? "",
         open: entry.open,
         copy: true,
       };
-    case "error": return { ...base, status: glosaStrings.errors[entry.code] ?? glosaStrings.errors.engine, action: glosaStrings.retry };
+    case "error": return { ...base, status: kikigakiStrings.errors[entry.code] ?? kikigakiStrings.errors.engine, action: kikigakiStrings.retry };
     default: return { ...base, open: false };
   }
 }
@@ -56,7 +56,7 @@ function describe(entry) {
 function update(key, entry) {
   if (entry) notes.set(key, entry);
   else notes.delete(key);
-  for (const note of glosaDom.findVoiceNotes()) {
+  for (const note of kikigakiDom.findVoiceNotes()) {
     const shown = views.get(note);
     if (shown?.key === key) shown.view.render(describe(entry));
   }
@@ -65,7 +65,7 @@ function update(key, entry) {
 async function transcribe(note, key, allowDownload = false) {
   try {
     update(key, { state: "audio" });
-    const audio = await glosaDom.readAudio(note);
+    const audio = await kikigakiDom.readAudio(note);
     update(key, { state: "waiting" });
     if (!chrome.runtime?.id) throw fail("reloaded");
     const engine = await chrome.runtime.sendMessage({ type: "ensure-engine" });
@@ -88,7 +88,7 @@ async function transcribe(note, key, allowDownload = false) {
 function createView(note) {
   const shown = { key: null, view: null };
   const entry = () => notes.get(shown.key);
-  shown.view = createGlosaView({
+  shown.view = createKikigakiView({
     onToggle() {
       const { state, words, open } = entry() ?? {};
       if (state === "done" && words.length) update(shown.key, { ...entry(), open: !open });
@@ -98,7 +98,7 @@ function createView(note) {
     onAction: () => transcribe(note, shown.key, entry()?.state === "need-model" || entry()?.code === "download"),
     onWord(time) {
       const { duration, notice } = entry();
-      const next = glosaDom.seek(note, time, duration) ? undefined : glosaStrings.playFirst;
+      const next = kikigakiDom.seek(note, time, duration) ? undefined : kikigakiStrings.playFirst;
       if (notice !== next) update(shown.key, { ...entry(), notice: next });
     },
     onCopy: () => navigator.clipboard.writeText(entry().words.map((word) => word.text).join(" ")),
@@ -107,8 +107,8 @@ function createView(note) {
 }
 
 function scan() {
-  for (const note of glosaDom.findVoiceNotes()) {
-    const key = glosaDom.keyOf(note);
+  for (const note of kikigakiDom.findVoiceNotes()) {
+    const key = kikigakiDom.keyOf(note);
     let shown = views.get(note);
     if (!key) {
       shown?.view.button.remove();
@@ -116,7 +116,7 @@ function scan() {
       continue;
     }
     if (!shown) views.set(note, (shown = createView(note)));
-    glosaDom.attach(note, shown.view.button, shown.view.panel);
+    kikigakiDom.attach(note, shown.view.button, shown.view.panel);
     if (shown.key !== key) {
       shown.key = key;
       // Coming back to a transcribed message shows the text without animation.

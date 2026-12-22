@@ -17,6 +17,7 @@ sealed class Installer
     readonly bool isTest;
     readonly string profileRoot;
     readonly string installDir;
+    readonly string previousDir; // up to 0.2.0 it was called Glosa
 
     // testDir uses a separate folder instead of the real WhatsApp profile.
     public Installer(string testDir)
@@ -24,12 +25,13 @@ sealed class Installer
         isTest = testDir != null;
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         profileRoot = isTest ? Path.Combine(Path.GetFullPath(testDir), "profile") : Path.Combine(local, "Packages", FamilyName, "LocalCache");
-        installDir = isTest ? Path.Combine(Path.GetFullPath(testDir), "app") : Path.Combine(local, "Glosa");
+        installDir = isTest ? Path.Combine(Path.GetFullPath(testDir), "app") : Path.Combine(local, "Kikigaki");
+        previousDir = Path.Combine(isTest ? Path.GetFullPath(testDir) : local, "Glosa");
     }
 
     string ExtensionDir => Path.Combine(installDir, "extension");
 
-    public bool IsInstalled => Directory.Exists(ExtensionDir);
+    public bool IsInstalled => Directory.Exists(ExtensionDir) || Directory.Exists(Path.Combine(previousDir, "extension"));
 
     // Returns the message for the user. Needs a message loop.
     public async Task<string> Run(bool uninstall)
@@ -38,25 +40,25 @@ sealed class Installer
             throw new InvalidOperationException(Strings.Current.NoWhatsApp);
 
         var wasRunning = !isTest && await Task.Run(StopWhatsApp);
-        var loaderDir = Path.Combine(Path.GetTempPath(), "glosa-" + Guid.NewGuid().ToString("N"));
+        var loaderDir = Path.Combine(Path.GetTempPath(), "kikigaki-" + Guid.NewGuid().ToString("N"));
         try
         {
             await Task.Run(() => ExtractLoader(loaderDir));
             string message;
             if (uninstall)
             {
-                message = await GlosaSetup.Apply(loaderDir, profileRoot, null, ExtensionId) == "removed" ? Strings.Current.Removed : Strings.Current.NotInstalled;
-                if (IsInstalled) Directory.Delete(ExtensionDir, true);
-                if (Directory.Exists(installDir) && !Directory.EnumerateFileSystemEntries(installDir).Any()) Directory.Delete(installDir);
+                message = await KikigakiSetup.Apply(loaderDir, profileRoot, null, ExtensionId) == "removed" ? Strings.Current.Removed : Strings.Current.NotInstalled;
+                DeleteCopy(installDir);
             }
             else
             {
                 // Own copy: WhatsApp reads the extension from this folder on every start.
                 await Task.Run(ExtractExtension);
-                var id = await GlosaSetup.Apply(loaderDir, profileRoot, ExtensionDir, null);
+                var id = await KikigakiSetup.Apply(loaderDir, profileRoot, ExtensionDir, null);
                 if (id != ExtensionId) throw new InvalidOperationException("Unexpected extension id: " + id);
                 message = Strings.Current.Installed;
             }
+            DeleteCopy(previousDir);
             await Task.Run(WaitWebViewExit);
             return message;
         }
@@ -99,9 +101,16 @@ sealed class Installer
 
     void ExtractExtension()
     {
-        if (IsInstalled) Directory.Delete(ExtensionDir, true);
+        DeleteCopy(installDir);
         Directory.CreateDirectory(installDir);
         using (var zip = new ZipArchive(Resource("extension.zip"))) zip.ExtractToDirectory(ExtensionDir);
+    }
+
+    static void DeleteCopy(string dir)
+    {
+        var extension = Path.Combine(dir, "extension");
+        if (Directory.Exists(extension)) Directory.Delete(extension, true);
+        if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
     }
 
     static void ExtractLoader(string dir)

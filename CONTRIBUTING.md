@@ -1,4 +1,4 @@
-# Contributing to Glosa
+# Contributing to Kikigaki
 
 Thanks for your interest. Bugs and proposals go in *Issues*; for large changes, open one before writing code.
 
@@ -11,8 +11,8 @@ The extension isn't compiled: it is JavaScript with nothing to install. The test
 ```powershell
 bun test                                      # audio splitting and interface texts
 .\scripts\start-dev.ps1 -Restart              # opens WhatsApp with the extension in this folder
-.\scripts\install.ps1 -TestDir C:\tmp\glosa   # tries the install script without touching WhatsApp
-dotnet build installer -c Release             # creates Glosa-Setup.exe
+.\scripts\install.ps1 -TestDir C:\tmp\test    # tries the install script without touching WhatsApp
+dotnet build installer -c Release             # creates the installer in installer\bin\Release\net48
 .\scripts\test-installer.ps1 -Window          # tests the .exe without touching WhatsApp
 ```
 
@@ -31,7 +31,7 @@ When running the extension from this folder, changes apply the next time you lau
 
 ## Publishing a version
 
-Every push builds and tests `Glosa-Setup.exe`, which can be downloaded from its run in the *Actions* tab. To publish it as a version:
+Every push builds and tests the installer, which can be downloaded from its run in the *Actions* tab. To publish it as a version:
 
 1. Raise `version` in `extension/manifest.json` following [SemVer](https://semver.org/).
 2. Add a section with that number to `CHANGELOG.md`. It becomes the release notes.

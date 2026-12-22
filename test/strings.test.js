@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 const load = async (language) => {
   Object.defineProperty(globalThis, "navigator", { value: { language }, configurable: true });
   await import(`../extension/strings.js?${language}`);
-  return globalThis.glosaStrings;
+  return globalThis.kikigakiStrings;
 };
 const shape = (strings) => Object.entries(strings).map(([key, value]) => [key, typeof value === "object" ? shape(value) : typeof value]).sort();
 

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
-public static class GlosaSetup
+public static class KikigakiSetup
 {
     public static string Run(string loaderDir, string userData, string extensionDir, string removeId)
     {

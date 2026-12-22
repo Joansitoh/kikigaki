@@ -71,19 +71,19 @@
     return blob.arrayBuffer();
   }
 
-  document.addEventListener("glosa:identify", ({ target }) => {
+  document.addEventListener("kikigaki:identify", ({ target }) => {
     let key = null;
     try {
       key = keyOf(target);
     } catch {
       // Without a key the button isn't offered.
     }
-    if (key) target.dataset.glosaKey = key;
-    else delete target.dataset.glosaKey;
+    if (key) target.dataset.kikigakiKey = key;
+    else delete target.dataset.kikigakiKey;
   });
 
   // Canceling the event is how it reports that the note has moved.
-  document.addEventListener("glosa:seek", (event) => {
+  document.addEventListener("kikigaki:seek", (event) => {
     try {
       if (seek(event.target, JSON.parse(event.detail))) event.preventDefault();
     } catch {
@@ -91,10 +91,10 @@
     }
   });
 
-  document.addEventListener("glosa:read-audio", async ({ target, detail: request }) => {
-    const reply = { source: "glosa-page", request };
+  document.addEventListener("kikigaki:read-audio", async ({ target, detail: request }) => {
+    const reply = { source: "kikigaki-page", request };
     try {
-      const audio = await readAudio(target.dataset.glosaKey);
+      const audio = await readAudio(target.dataset.kikigakiKey);
       window.postMessage({ ...reply, audio }, location.origin, [audio]);
     } catch (err) {
       window.postMessage({ ...reply, error: typeof err?.code === "string" ? err.code : "whatsapp-changed" }, location.origin);

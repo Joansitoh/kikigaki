@@ -1,4 +1,4 @@
-# Glosa
+# Kikigaki
 
 MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes voice notes locally. What it does, installation and limits are in `README.md`; setup, rules and publishing in `CONTRIBUTING.md`.
 
@@ -11,7 +11,8 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - Chunks of 10 to 20 s with 0.5 s of silence around them (`engine/split.js`). With chunks of up to 30 s and no silence, one test went from 12% to 46% wrong words. Passing the decoder state between chunks or penalizing English words makes it worse.
 - Clicking a word calls React's `playback.onSeekEnd`, not `audio.currentTime`: on play, WhatsApp goes back to the position React holds. It only moves the note; it doesn't play it.
 - Installed with `AddBrowserExtensionAsync` on the profile, without administrator. Registry policies require it.
-- `Glosa-Setup.exe` (.NET Framework 4.8, unsigned) carries the extension and WebView2 inside. It shares `installer/GlosaSetup.cs` with `install.ps1`, which compiles it as C# 5.
+- The installer, `kikigaki-<version>-windows-setup.exe` (.NET Framework 4.8, unsigned) carries the extension and WebView2 inside. It shares `installer/KikigakiSetup.cs` with `install.ps1`, which compiles it as C# 5.
+- Called Glosa until 0.2.0. The extension id is the same, so installing replaces it and keeps the model; the installers also delete `%LOCALAPPDATA%\Glosa`.
 - The version comes only from `manifest.json`. If it is new when it reaches `main`, CI publishes the release with the notes in `CHANGELOG.md`.
 
 ## Verified (2026-12-22, WebView2 159.0.4402.72, WhatsApp Web 2.3000.1060370297)
@@ -22,7 +23,7 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 
 ## Not verified
 - Downloading and reading a real note in WhatsApp Desktop with a session.
-- `Glosa-Setup.exe` on the real WhatsApp profile: only with `--test-dir`.
+- The installer on the real WhatsApp profile: only with `--test-dir`.
 
 ## Tricks
 - In a made-up note, `audio.src` has to be set from `InMemoryMediaBlobCache.getOrCreateURL`, or play waits forever.
@@ -32,6 +33,6 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - The `.ps1` files have a BOM: PowerShell 5.1 needs it for non-ASCII characters.
 
 ## Working rules
-- `Glosa-Setup.exe` is tested in CI. Don't run it on someone's PC without asking.
+- The installer is tested in CI. Don't run it on someone's PC without asking.
 - `-Restart` force-closes WhatsApp: ask first.
 - No audio, text or screenshots from real chats in logs, git or services.

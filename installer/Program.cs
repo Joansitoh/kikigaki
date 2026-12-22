@@ -25,7 +25,7 @@ static class Program
         {
             try
             {
-                Console.WriteLine(GlosaSetup.Pump(() => installer.Run(uninstall)));
+                Console.WriteLine(KikigakiSetup.Pump(() => installer.Run(uninstall)));
                 return 0;
             }
             catch (Exception ex)
@@ -71,7 +71,7 @@ sealed class SetupWindow : Form
     public SetupWindow(Installer installer)
     {
         this.installer = installer;
-        Text = "Glosa " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        Text = "Kikigaki " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         Font = SystemFonts.MessageBoxFont;
         AutoScaleMode = AutoScaleMode.Font;
         FormBorderStyle = FormBorderStyle.FixedDialog;

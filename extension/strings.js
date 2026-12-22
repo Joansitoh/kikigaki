@@ -23,12 +23,12 @@ const STRINGS = {
       "not-found": "WhatsApp can't find this message. Scroll the chat up and down and try again.",
       "view-once": "View-once voice notes can't be transcribed.",
       "audio-unavailable": "WhatsApp couldn't download the audio. It may no longer be available.",
-      "whatsapp-changed": "WhatsApp has changed and Glosa can't read the audio. Glosa needs an update.",
+      "whatsapp-changed": "WhatsApp has changed and Kikigaki can't read the audio. Kikigaki needs an update.",
       decode: "This audio couldn't be read.",
       download: "The model couldn't be downloaded. Check your connection; it will pick up where it left off.",
       space: "There isn't enough space to save the model.",
       engine: "The transcription failed.",
-      reloaded: "Glosa has been updated. Restart WhatsApp to keep using it.",
+      reloaded: "Kikigaki has been updated. Restart WhatsApp to keep using it.",
     },
   },
   es: {
@@ -54,14 +54,14 @@ const STRINGS = {
       "not-found": "WhatsApp no encuentra este mensaje. Sube y baja en el chat y vuelve a intentarlo.",
       "view-once": "Las notas de voz de una sola escucha no se pueden transcribir.",
       "audio-unavailable": "WhatsApp no ha podido descargar el audio. Puede que ya no esté disponible.",
-      "whatsapp-changed": "WhatsApp ha cambiado y Glosa no puede leer el audio. Hay que actualizar Glosa.",
+      "whatsapp-changed": "WhatsApp ha cambiado y Kikigaki no puede leer el audio. Hay que actualizar Kikigaki.",
       decode: "No se ha podido leer este audio.",
       download: "No se ha podido descargar el modelo. Comprueba tu conexión; seguirá por donde iba.",
       space: "No hay espacio suficiente para guardar el modelo.",
       engine: "La transcripción ha fallado.",
-      reloaded: "Glosa se ha actualizado. Reinicia WhatsApp para seguir usándola.",
+      reloaded: "Kikigaki se ha actualizado. Reinicia WhatsApp para seguir usándola.",
     },
   },
 };
 
-globalThis.glosaStrings = STRINGS[navigator.language.split("-")[0]] ?? STRINGS.en;
+globalThis.kikigakiStrings = STRINGS[navigator.language.split("-")[0]] ?? STRINGS.en;
