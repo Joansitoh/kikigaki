@@ -1,0 +1,72 @@
+# Every push and pull request: tests, build and trial install. The .exe is kept in
+# the run. On main, if the version in manifest.json isn't published yet, it also
+# creates its release.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.9
+      - run: bun test
+      - id: version
+        run: |
+          $version = (Get-Content extension/manifest.json -Raw | ConvertFrom-Json).version
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))$")) { throw "Version $version is missing from CHANGELOG.md" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - run: dotnet restore installer --locked-mode
+      - run: dotnet build installer -c Release --no-restore -p:SourceRevisionId=$($env:GITHUB_SHA.Substring(0, 7))
+      - run: ./scripts/test-installer.ps1 -Window
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Glosa-Setup-${{ steps.version.outputs.version }}-${{ github.run_number }}
+          path: installer/bin/Release/net48/Glosa-Setup.exe
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish if the version is new
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
+            echo "v$VERSION is already published: raise the version in manifest.json to publish another." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh run download "$RUN_ID" --dir download
+          exe=$(find download -name Glosa-Setup.exe)
+          {
+            awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md
+            printf '\nSHA-256 of `Glosa-Setup.exe`: `%s`\n' "$(sha256sum "$exe" | cut -d' ' -f1)"
+          } > notes.md
+          gh release create "v$VERSION" "$exe" --target "$GITHUB_SHA" --title "Glosa $VERSION" --notes-file notes.md

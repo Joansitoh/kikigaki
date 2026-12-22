@@ -1,104 +1,111 @@
 <h1 align="center">Glosa</h1>
 
 <p align="center">
-  <strong>Transcribe las notas de voz de WhatsApp Desktop en tu PC, sin enviarlas a ningún servicio.</strong>
+  <strong>Transcribes WhatsApp Desktop voice notes on your PC, without sending them to any service.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/WhatsApp_Desktop-Windows-0078D4" alt="WhatsApp Desktop para Windows">
-  <img src="https://img.shields.io/badge/Manifest-V3-21c063" alt="Manifest V3">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
+  <a href="https://github.com/Joansitoh/glosa/releases/latest"><img src="https://img.shields.io/github/v/release/Joansitoh/glosa?color=21c063" alt="Latest version"></a>
+  <a href="https://github.com/Joansitoh/glosa/actions/workflows/build.yml"><img src="https://github.com/Joansitoh/glosa/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/WhatsApp_Desktop-Windows-0078D4" alt="WhatsApp Desktop for Windows">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <img src="docs/captura.png" width="420" alt="Una nota de voz con el botón de transcribir junto al de reproducir y el texto debajo">
+  <img src="docs/screenshot.png" width="420" alt="A voice note with the transcribe button next to play and the text below">
 </p>
 
-*Glosa: nota que se escribe junto a un texto para explicarlo.*
+*Glosa* is Spanish for a note written beside a text to explain it.
 
-> Proyecto no oficial, sin relación con WhatsApp ni Meta.
+> Unofficial project, not affiliated with WhatsApp or Meta.
 
-## Qué hace
+## What it does
 
-- Añade un botón **Transcribir** junto al de reproducir de cada nota de voz. El texto aparece debajo y se puede copiar.
-- Al pulsar una palabra, la nota se coloca en ese momento para escucharla desde ahí.
-- Transcribe en el propio PC, con el procesador. No necesita tarjeta gráfica, cuenta ni clave.
-- No reproduce la nota para transcribirla.
-- En las notas largas, el texto va apareciendo por partes.
+- Adds a **Transcribe** button next to the play button of every voice note. The text appears below and can be copied.
+- Click a word and the note moves to that moment, ready to play from there.
+- Transcribes on your own PC, using the processor. No graphics card, account or key needed.
+- Doesn't play the note to transcribe it.
+- Long notes show their text as it is transcribed.
+- Interface in English and Spanish, depending on the language WhatsApp runs in.
 
-## Instalación
+## Install
 
-Necesitas Windows 10 u 11 y [WhatsApp de Microsoft Store](https://apps.microsoft.com/detail/9NKSQGP7F2NH), abierto al menos una vez. **No hace falta ser administrador.**
+You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.microsoft.com/detail/9NKSQGP7F2NH), opened at least once. **You don't need to be an administrator.**
 
-1. Descarga este repositorio (**Code → Download ZIP**) y descomprímelo, o clónalo.
-2. Abre PowerShell en esa carpeta y ejecuta:
+1. Download [**Glosa-Setup.exe**](https://github.com/Joansitoh/glosa/releases/latest/download/Glosa-Setup.exe).
+2. Open it and click **Install**. If WhatsApp is open, it closes and opens again.
+3. On a voice note, click the icon next to the play button. The first time, Glosa asks to download the speech model (660 MB).
+
+The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/glosa/releases).
+
+**To update or remove Glosa**, open the installer again. It doesn't update itself. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+<details>
+<summary>Install from source, without the .exe</summary>
+
+Download the repository and run this in its folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Restart
 ```
 
-`-Restart` cierra WhatsApp y lo vuelve a abrir. Para actualizar, descarga la versión nueva y repite el comando.
+`-Restart` closes WhatsApp and opens it again. Add `-Uninstall` to remove Glosa.
 
-La primera vez que pulses **Transcribir**, Glosa pedirá descargar el modelo de voz (660 MB). Solo ocurre una vez.
+</details>
 
-Para quitarla:
+## Privacy
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Restart -Uninstall
-```
+- Neither audio nor text leaves your PC.
+- Glosa only connects to the Internet to download the model from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
+- Transcripts aren't saved: they are gone when WhatsApp closes.
+- No telemetry and no logs. It never sends messages.
 
-## Privacidad
+## Quality and limits
 
-- Ni los audios ni los textos salen del PC.
-- Glosa solo se conecta a Internet para descargar el modelo desde Hugging Face. El audio que falte lo descarga WhatsApp, como al pulsar su botón.
-- Las transcripciones no se guardan: se pierden al cerrar WhatsApp.
-- Sin telemetría y sin registros. Nunca envía mensajes.
+Measured on a laptop with an Intel Core i5-1235U and 16 GB of memory, using public recordings in Spanish compressed like voice notes:
 
-## Calidad y límites
-
-Medido en un portátil con un Intel Core i5-1235U y 16 GB de memoria, con grabaciones públicas en español comprimidas como las notas de voz:
-
-| Audio | Palabras falladas | Tiempo |
+| Audio | Wrong words | Time |
 |---|---|---|
-| 22 frases sueltas de Common Voice (España y América) | 2,6 % | 0,21 s por segundo de audio |
-| 4 lecturas de unos 90 s de Multilingual LibriSpeech | 5,0 % | 0,16–0,20 s por segundo de audio |
+| 22 single sentences from Common Voice (Spain and Latin America) | 2.6% | 0.21 s per second of audio |
+| 4 readings of about 90 s from Multilingual LibriSpeech | 5.0% | 0.16–0.20 s per second of audio |
 
-- Son lecturas en voz alta. Con ruido, música o varias personas hablando a la vez, cuenta con más fallos.
-- Los nombres propios y las palabras extranjeras son lo que peor sale.
-- Reconoce solo el idioma entre [25 europeos](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). **El catalán, el gallego y el euskera no están.**
-- Con el modelo cargado ocupa alrededor de 1,5 GB de memoria. Se libera tras 5 minutos sin usarlo.
-- Las notas de una sola escucha no se transcriben.
+- These are people reading aloud. Expect more mistakes with noise, music or several people talking at once.
+- Names and foreign words come out worst.
+- It detects the language on its own among [25 European ones](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). **Catalan, Galician and Basque aren't included.** Only Spanish has been measured.
+- With the model loaded it takes about 1.5 GB of memory, released after 5 minutes without use.
+- View-once notes can't be transcribed.
 
-## Cómo funciona
+## How it works
 
-WhatsApp Desktop es WhatsApp Web dentro de WebView2. Glosa es una extensión Manifest V3 que se registra en ese perfil sin modificar los archivos de WhatsApp.
+WhatsApp Desktop is WhatsApp Web inside WebView2. Glosa is a Manifest V3 extension registered in that profile, without modifying WhatsApp's files.
 
-| Parte | Qué hace |
+| Part | What it does |
 |---|---|
-| `extension/whatsapp/` | Lo único que conoce WhatsApp: encuentra las notas y pide el audio a la propia página |
-| `extension/content.js` | El estado de cada nota: qué se está transcribiendo y qué ha salido |
-| `extension/view.js` | Lo que se ve: el botón, el progreso y el texto |
-| `extension/engine/` | Descarga el modelo, corta el audio en trozos y lo transcribe en un documento oculto |
-| `scripts/install.ps1` | Registra la extensión en el perfil de WhatsApp |
+| `extension/whatsapp/` | The only part that knows WhatsApp: finds the notes and asks the page itself for the audio |
+| `extension/content.js` | The state of each note: what is being transcribed and what came out |
+| `extension/view.js`, `strings.js` | What you see: the button, the progress and the text, in each language |
+| `extension/engine/` | Downloads the model, splits the audio and transcribes it in a hidden document |
+| `installer/` | `Glosa-Setup.exe`: copies the extension and registers it in WhatsApp's profile |
 
-El modelo es [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) de NVIDIA, ejecutado con [ONNX Runtime Web](https://onnxruntime.ai). Se comparó con Whisper large-v3-turbo sobre la gráfica integrada: con las mismas 10 frases, Whisper falló más (8,4 % frente a 3,7 %) y tardó más de 4 veces más.
+The model is NVIDIA's [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), run with [ONNX Runtime Web](https://onnxruntime.ai). It was compared with Whisper large-v3-turbo on the integrated graphics: on the same 10 sentences, Whisper got more words wrong (8.4% against 3.7%) and took over 4 times longer.
 
-## Riesgos
+## Risks
 
-- Los términos de WhatsApp no permiten extensiones no oficiales. Úsala bajo tu responsabilidad.
-- Lee el audio con código interno de WhatsApp. Una actualización puede romperla; en ese caso, Glosa lo indica bajo la nota.
+- WhatsApp's terms don't allow unofficial extensions. Use it at your own risk.
+- It reads the audio through WhatsApp's internal code. An update may break it; if so, Glosa says it below the note.
 
-## Más adelante
+## What's next
 
-Traducir mensajes y resumir conversaciones. Por ahora, Glosa solo transcribe.
+Translating messages and summarizing conversations. For now, Glosa only transcribes.
 
-## Desarrollo
+## Development
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Licencia
+## License
 
-El código de Glosa tiene licencia [MIT](LICENSE). Usa trabajo de terceros:
+Glosa's code is under the [MIT](LICENSE) license. It uses third-party work:
 
-- **Parakeet TDT 0.6b v3**, de NVIDIA, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se descarga [convertido a ONNX y cuantizado a int8](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) por istupakov.
-- **ONNX Runtime Web** 1.31.1, de Microsoft, con licencia [MIT](extension/vendor/onnxruntime-web/LICENSE).
+- **Parakeet TDT 0.6b v3**, by NVIDIA, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downloaded [converted to ONNX and quantized to int8](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) by istupakov.
+- **ONNX Runtime Web** 1.31.1, by Microsoft, under [MIT](extension/vendor/onnxruntime-web/LICENSE).
+- **WebView2 SDK**, by Microsoft, inside the installer, under [its own license](installer/WebView2-LICENSE.txt).

@@ -1,43 +1,55 @@
-# Contribuir a Glosa
+# Contributing to Glosa
 
-Gracias por tu interés. Los errores y las propuestas van en *Issues*; para cambios grandes, abre uno antes de escribir código.
+Thanks for your interest. Bugs and proposals go in *Issues*; for large changes, open one before writing code.
 
-**No incluyas nunca audios, textos ni capturas de chats reales** en un *issue*, un *pull request* o una prueba. Usa grabaciones públicas o voces sintéticas.
+**Never include audio, text or screenshots from real chats** in an issue, a pull request or a test. Use public recordings or synthetic voices.
 
-## Preparar el entorno
+## Set up
 
-La extensión no se compila: es JavaScript sin dependencias que instalar. Para las pruebas hace falta [Bun](https://bun.sh).
+The extension isn't compiled: it is JavaScript with nothing to install. The tests need [Bun](https://bun.sh), and the installer needs the .NET SDK, version 8 or later.
 
 ```powershell
-bun test                                      # pruebas del corte de audio
-.\scripts\start-dev.ps1 -Restart              # abre WhatsApp con la extensión de esta carpeta
-.\scripts\install.ps1 -TestDir C:\tmp\glosa   # prueba el instalador sin tocar WhatsApp
+bun test                                      # audio splitting and interface texts
+.\scripts\start-dev.ps1 -Restart              # opens WhatsApp with the extension in this folder
+.\scripts\install.ps1 -TestDir C:\tmp\glosa   # tries the install script without touching WhatsApp
+dotnet build installer -c Release             # creates Glosa-Setup.exe
+.\scripts\test-installer.ps1 -Window          # tests the .exe without touching WhatsApp
 ```
 
-`start-dev.ps1` solo vale para esa sesión: si abres WhatsApp desde Inicio, carga la versión instalada, si la hay. `-Restart` cierra WhatsApp a la fuerza.
+`start-dev.ps1` only lasts for that session: opened from Start, WhatsApp loads the installed version, if any. `-Restart` force-closes WhatsApp.
 
-Al ejecutar la extensión desde esta carpeta, los cambios se aplican al volver a lanzar `start-dev.ps1`. Con la versión instalada hay que repetir `install.ps1`.
+When running the extension from this folder, changes apply the next time you launch `start-dev.ps1`. With the installed version, run `install.ps1` again.
 
-## Reglas del código
+## Code rules
 
-- Los audios y los textos no salen del PC ni aparecen en registros.
-- Nada envía mensajes ni marca notas como escuchadas.
-- El texto se inserta con `textContent`, nunca con `innerHTML`.
-- Todo lo que depende de WhatsApp va en `extension/whatsapp/`: el HTML en `dom.js` y el código interno en `page.js`.
-- Interfaz, comentarios y documentación, en español.
-- La `key` de `manifest.json` fija el identificador de la extensión. Si cambia, los usuarios pierden el modelo descargado.
+- Audio and text never leave the PC or show up in logs.
+- Nothing sends messages or marks notes as played.
+- Text is inserted with `textContent`, never with `innerHTML`.
+- Everything that depends on WhatsApp goes in `extension/whatsapp/`: the HTML in `dom.js` and the internal code in `page.js`.
+- Code, comments, documentation and commits are in English. Interface texts are in English and Spanish, in `extension/strings.js` and `installer/Strings.cs`.
+- The `key` in `manifest.json` sets the extension id. If it changes, users lose the downloaded model.
 
-## Si WhatsApp cambia
+## Publishing a version
 
-1. Comprueba si el botón aparece. Si no, revisa el selector de `dom.js`.
-2. Si aparece pero dice que WhatsApp ha cambiado, revisa los módulos que usa `page.js`: `WAWebMsgCollection`, `WAWebMediaInMemoryBlobCache` y `WAWebMediaStore`.
-3. Si al pulsar una palabra pide reproducir la nota antes, revisa `seek` en `page.js`: usa `playback.onSeekEnd`, de los componentes de React.
-4. Anota en `dom.js` la versión con la que lo has comprobado.
+Every push builds and tests `Glosa-Setup.exe`, which can be downloaded from its run in the *Actions* tab. To publish it as a version:
 
-## Si cambias el modelo o el corte de audio
+1. Raise `version` in `extension/manifest.json` following [SemVer](https://semver.org/).
+2. Add a section with that number to `CHANGELOG.md`. It becomes the release notes.
+3. Once it reaches `main`, the `vX.Y.Z` tag and the release with the `.exe` are created automatically.
 
-Mide antes y después con audios de más de un minuto, no solo con frases sueltas. Con trozos de más de 20 s, o sin silencio alrededor, Parakeet puede cambiar a inglés o saltarse frases enteras.
+A published version never changes: publish another one instead.
+
+## If WhatsApp changes
+
+1. Check whether the button shows up. If not, review the selector in `dom.js`.
+2. If it does but says WhatsApp has changed, review the modules used by `page.js`: `WAWebMsgCollection`, `WAWebMediaInMemoryBlobCache` and `WAWebMediaStore`.
+3. If clicking a word asks you to play the note first, review `seek` in `page.js`: it uses `playback.onSeekEnd`, from the React components.
+4. Write down in `dom.js` the version you checked it with.
+
+## If you change the model or the audio splitting
+
+Measure before and after with audio longer than a minute, not just single sentences. With chunks over 20 s, or without silence around them, Parakeet may switch to English or skip whole sentences.
 
 ## Pull requests
 
-Explica qué cambia, por qué y cómo lo has probado. Al contribuir aceptas que tu código se publique con la licencia [MIT](LICENSE).
+Explain what changes, why and how you tested it. By contributing you agree to publish your code under the [MIT](LICENSE) license.

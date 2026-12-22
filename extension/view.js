@@ -1,5 +1,5 @@
-// Lo que se ve en cada nota: un botón junto al play y un panel debajo con el texto.
-// Solo pinta; el estado lo lleva content.js.
+// What each note shows: a button next to play and a panel below with the text.
+// It only renders; content.js holds the state.
 
 const SHARED_STYLE = `
   * { box-sizing: border-box; }
@@ -12,7 +12,7 @@ const BUTTON_STYLE = `${SHARED_STYLE}
   :host { flex: none; margin-inline-end: 10px; }
   button { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: none; transition: background .2s, color .3s; }
   button:hover:enabled { background: color-mix(in srgb, currentColor 14%, transparent); }
-  /* Aquí currentColor es el color heredado: oscurece el verde en el tema claro. */
+  /* Here currentColor is the inherited color: it darkens the green in the light theme. */
   button[aria-expanded="true"] { color: color-mix(in srgb, #21c063 75%, currentColor); }
   button:disabled { cursor: default; }
   svg { grid-area: 1 / 1; fill: none; stroke: currentColor; stroke-linecap: round; }
@@ -44,8 +44,8 @@ const PANEL_STYLE = `${SHARED_STYLE}
   @media (prefers-reduced-motion: reduce) { .fold { transition: none; } .text span { animation: none; } }
 `;
 
-const STAGGER_MS = 40; // entre palabra y palabra
-const MAX_STAGGER_MS = 1800; // para un trozo entero: el siguiente tarda unos 2 s
+const STAGGER_MS = 40; // between one word and the next
+const MAX_STAGGER_MS = 1800; // for a whole chunk: the next one takes about 2 s
 
 function element(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -68,7 +68,7 @@ function svg(className, viewBox, tag, attributes) {
 function createHost(tag, style, ...children) {
   const host = element(tag);
   const root = host.attachShadow({ mode: "closed" });
-  // Que WhatsApp no interprete estos clics y teclas (doble clic = responder).
+  // Keep WhatsApp from handling these clicks and keys (double click = reply).
   for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "keydown", "keyup", "contextmenu"]) {
     root.addEventListener(type, (event) => event.stopPropagation());
   }
@@ -80,41 +80,41 @@ const clock = (time) => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)
 
 globalThis.createGlosaView = ({ onToggle, onAction, onWord, onCopy }) => {
   const main = element("button", { type: "button", onclick: onToggle },
-    // Una onda de sonido sobre dos líneas de texto.
+    // A sound wave over two lines of text.
     svg("icon", "0 0 24 24", "path", { d: "M4 7v3M8 4v9M12 6v5M16 3v11M20 7v3M4 18h16M4 22h9" }),
     svg("ring", "0 0 32 32", "circle", { cx: 16, cy: 16, r: 14.5, pathLength: 100 }));
   const text = element("p", { className: "text" });
   const status = element("p", { className: "status", role: "status" });
-  const progress = element("progress", { max: 1, ariaLabel: "Descarga del modelo" });
+  const progress = element("progress", { max: 1, ariaLabel: glosaStrings.modelDownload });
   const action = element("button", { type: "button", onclick: onAction });
-  const copy = element("button", { type: "button", textContent: "Copiar" });
+  const copy = element("button", { type: "button", textContent: glosaStrings.copy });
   const content = element("div", { className: "content" }, text, status, progress, element("div", { className: "actions" }, action, copy));
   const fold = element("div", { className: "fold" }, content);
   const button = createHost("glosa-button", BUTTON_STYLE, main);
   const panel = createHost("glosa-transcript", PANEL_STYLE, fold);
 
-  // Una palabra por elemento, para saber cuál se pulsa.
+  // One element per word, to know which one is clicked.
   text.addEventListener("click", ({ target }) => {
     if (target.dataset.time !== undefined) onWord(Number(target.dataset.time));
   });
   copy.addEventListener("click", async () => {
     await onCopy();
-    copy.textContent = "Copiado";
-    setTimeout(() => { copy.textContent = "Copiar"; }, 1500);
+    copy.textContent = glosaStrings.copied;
+    setTimeout(() => { copy.textContent = glosaStrings.copy; }, 1500);
   });
 
-  // La altura sigue al contenido, así que abrir, cerrar y crecer se animan igual.
+  // The height follows the content, so opening, closing and growing animate alike.
   let open = false;
   const fit = () => { fold.style.height = open ? `${content.offsetHeight}px` : "0"; };
   new ResizeObserver(fit).observe(content);
 
-  // Solo añade las palabras nuevas: las que ya están no se vuelven a animar.
+  // Only adds the new words: the ones already there don't animate again.
   function renderWords(words) {
     if (words.length < text.childElementCount) text.replaceChildren();
     const added = words.slice(text.childElementCount);
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / added.length);
     text.append(...added.flatMap((word, i) => {
-      const span = element("span", { textContent: word.text, title: `Ir a ${clock(word.time)}` });
+      const span = element("span", { textContent: word.text, title: glosaStrings.goTo(clock(word.time)) });
       span.dataset.time = word.time;
       span.style.setProperty("--delay", `${Math.round(i * stagger)}ms`);
       return [span, " "];

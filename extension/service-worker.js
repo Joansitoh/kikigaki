@@ -1,4 +1,4 @@
-// Crea el documento oculto donde se transcribe. No ve audios ni textos.
+// Creates the hidden document that transcribes. It never sees audio or text.
 
 let creating = null;
 
@@ -8,7 +8,7 @@ async function ensureEngine() {
   creating ??= chrome.offscreen.createDocument({
     url: "engine/offscreen.html",
     reasons: ["WORKERS"],
-    justification: "Transcribir notas de voz en este PC.",
+    justification: "Transcribe voice notes on this PC.",
   });
   try {
     await creating;

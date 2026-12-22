@@ -1,4 +1,4 @@
-// Parakeet TDT 0.6b v3 (NVIDIA, CC-BY-4.0) sobre onnxruntime-web, solo en CPU.
+// Parakeet TDT 0.6b v3 (NVIDIA, CC-BY-4.0) on onnxruntime-web, CPU only.
 import * as ort from "../vendor/onnxruntime-web/ort.wasm.min.mjs";
 
 const STATE = [2, 1, 640];
@@ -31,7 +31,7 @@ export async function createParakeet(model) {
     return best;
   }
 
-  // Devuelve [{ text, time }]: cada palabra y el segundo en el que empieza.
+  // Returns [{ text, time }]: each word and the second it starts at.
   async function run(samples) {
     const mel = await features.run({
       waveforms: new ort.Tensor("float32", samples, [1, samples.length]),
@@ -42,7 +42,7 @@ export async function createParakeet(model) {
     const data = encoded.outputs.data;
     const length = Number(encoded.encoded_lengths.data[0]);
 
-    // Decodificación voraz TDT: cada paso da un token y cuántos cuadros avanzar.
+    // Greedy TDT decoding: each step gives a token and how many frames to advance.
     const words = [];
     const frame = new Float32Array(size);
     let state1 = emptyState();

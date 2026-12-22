@@ -5,7 +5,7 @@ const PADDING = PADDING_SECONDS * SAMPLE_RATE;
 const seconds = ({ samples }) => (samples.length - 2 * PADDING) / SAMPLE_RATE;
 const tone = (length) => Float32Array.from({ length: length * SAMPLE_RATE }, (_, i) => Math.sin(i / 5));
 
-test("una nota corta va entera, con silencio alrededor", () => {
+test("a short note stays whole, with silence around it", () => {
   const [part, ...rest] = splitAudio(tone(6));
   expect(rest).toHaveLength(0);
   expect(seconds(part)).toBe(6);
@@ -13,7 +13,7 @@ test("una nota corta va entera, con silencio alrededor", () => {
   expect(part.samples.subarray(-PADDING).every((v) => v === 0)).toBe(true);
 });
 
-test("una nota larga se corta en la pausa y no pierde muestras", () => {
+test("a long note is cut at the pause and loses no samples", () => {
   const audio = tone(47);
   audio.fill(0, 14 * SAMPLE_RATE, 14.4 * SAMPLE_RATE);
   const parts = splitAudio(audio);
@@ -26,6 +26,6 @@ test("una nota larga se corta en la pausa y no pierde muestras", () => {
   expect(joined).toEqual([...audio]);
 });
 
-test("un audio vacío no falla", () => {
+test("empty audio doesn't fail", () => {
   expect(splitAudio(new Float32Array(0))).toHaveLength(1);
 });

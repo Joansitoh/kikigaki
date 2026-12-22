@@ -1,15 +1,15 @@
-﻿# Instala Glosa en WhatsApp Desktop para el usuario actual, sin administrador.
-# Registra la extensión una vez en el perfil WebView2 de WhatsApp; desde entonces
-# carga siempre, se abra como se abra. No modifica los archivos de WhatsApp.
+﻿# Installs Glosa in WhatsApp Desktop for the current user, without administrator.
+# Registers the extension once in WhatsApp's WebView2 profile; from then on it
+# always loads, however WhatsApp is opened. It doesn't modify WhatsApp's files.
 #
-#   .\scripts\install.ps1 -Restart              instala o actualiza
-#   .\scripts\install.ps1 -Restart -Uninstall   la quita, junto con el modelo
+#   .\scripts\install.ps1 -Restart              installs or updates
+#   .\scripts\install.ps1 -Restart -Uninstall   removes it, along with the model
 #
-# -TestDir usa una carpeta aparte en lugar del perfil real de WhatsApp.
+# -TestDir uses a separate folder instead of the real WhatsApp profile.
 param([switch]$Restart, [switch]$Uninstall, [string]$TestDir)
 . "$PSScriptRoot\common.ps1"
 
-# El SDK de WebView2 que se usa aquí es el de .NET Framework.
+# The WebView2 SDK used here is the .NET Framework one.
 if ($PSVersionTable.PSEdition -eq 'Core') {
     $forward = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
     if ($Restart) { $forward += '-Restart' }
@@ -27,7 +27,7 @@ if ($TestDir) {
     $profileRoot = "$TestDir\profile"; $installDir = "$TestDir\app"
 } else {
     $profileRoot = Split-Path $UserData; $installDir = "$env:LOCALAPPDATA\Glosa"
-    if (-not (Test-Path $UserData)) { throw 'No encuentro los datos de WhatsApp Desktop. Instálalo desde Microsoft Store, ábrelo una vez y repite.' }
+    if (-not (Test-Path $UserData)) { throw 'WhatsApp Desktop data not found. Install it from the Microsoft Store, open it once and try again.' }
 }
 
 function Get-WebViewSdk {
@@ -39,74 +39,16 @@ function Get-WebViewSdk {
         [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
         $id = 'microsoft.web.webview2'
         Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$id/$SdkVersion/$id.$SdkVersion.nupkg" -OutFile $package -UseBasicParsing
-        if ((Get-FileHash $package -Algorithm SHA256).Hash -ne $SdkSha256) { throw 'La huella del SDK de WebView2 no coincide.' }
+        if ((Get-FileHash $package -Algorithm SHA256).Hash -ne $SdkSha256) { throw 'WebView2 SDK hash mismatch.' }
     }
     Expand-Archive $package "$dir\sdk" -Force
     $arch = switch ($env:PROCESSOR_ARCHITECTURE) { 'ARM64' { 'win-arm64' } 'x86' { 'win-x86' } default { 'win-x64' } }
     @{ Core = "$dir\sdk\lib\net462\Microsoft.Web.WebView2.Core.dll"; Loader = "$dir\sdk\runtimes\$arch\native" }
 }
 
-$source = @'
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using Microsoft.Web.WebView2.Core;
-
-public static class GlosaSetup
-{
-    public static string Run(string loaderDir, string userData, string extensionDir, string removeId)
-    {
-        CoreWebView2Environment.SetLoaderDllFolderPath(loaderDir);
-        string result = null;
-        Exception error = null;
-        // WebView2 necesita un bucle de mensajes.
-        var context = new ApplicationContext();
-        var timer = new Timer { Interval = 1 };
-        timer.Tick += async (s, e) =>
-        {
-            timer.Stop();
-            try { result = await Apply(userData, extensionDir, removeId); }
-            catch (Exception ex) { error = ex; }
-            context.ExitThread();
-        };
-        timer.Start();
-        Application.Run(context);
-        if (error != null) throw error;
-        return result;
-    }
-
-    static async Task<string> Apply(string userData, string extensionDir, string removeId)
-    {
-        var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true };
-        var environment = await CoreWebView2Environment.CreateAsync(null, userData, options);
-        var messageOnlyWindow = new IntPtr(-3);
-        var controller = await environment.CreateCoreWebView2ControllerAsync(messageOnlyWindow);
-        try
-        {
-            var profile = controller.CoreWebView2.Profile;
-            if (!string.IsNullOrEmpty(removeId))
-            {
-                var installed = (await profile.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == removeId);
-                if (installed == null) return "no estaba instalada";
-                await installed.RemoveAsync();
-                return "quitada";
-            }
-            var added = await profile.AddBrowserExtensionAsync(extensionDir);
-            if (!added.IsEnabled) await added.EnableAsync(true);
-            return added.Id;
-        }
-        finally
-        {
-            controller.Close();
-        }
-    }
-}
-'@
-
 $sdk = Get-WebViewSdk
 Add-Type -Path $sdk.Core
-Add-Type -TypeDefinition $source -ReferencedAssemblies $sdk.Core, System.Windows.Forms, System.Core
+Add-Type -TypeDefinition (Get-Content "$PSScriptRoot\..\installer\GlosaSetup.cs" -Raw -Encoding UTF8) -ReferencedAssemblies $sdk.Core, System.Windows.Forms, System.Core
 
 $wasRunning = -not $TestDir -and (Get-Process WhatsApp.Root -ErrorAction Ignore)
 if (-not $TestDir) { Stop-WhatsApp -Restart:$Restart }
@@ -115,13 +57,13 @@ try {
         "Glosa: $([GlosaSetup]::Run($sdk.Loader, $profileRoot, $null, $ExtensionId))."
         if (Test-Path "$installDir\extension") { Remove-Item "$installDir\extension" -Recurse -Force }
     } else {
-        # Copia propia: WhatsApp lee la extensión de esta carpeta en cada arranque.
+        # Own copy: WhatsApp reads the extension from this folder on every start.
         if (Test-Path "$installDir\extension") { Remove-Item "$installDir\extension" -Recurse -Force }
         New-Item -ItemType Directory -Force $installDir | Out-Null
         Copy-Item $Extension "$installDir\extension" -Recurse
         $id = [GlosaSetup]::Run($sdk.Loader, $profileRoot, "$installDir\extension", $null)
-        if ($id -ne $ExtensionId) { throw "Identificador inesperado: $id" }
-        "Glosa instalada en $installDir."
+        if ($id -ne $ExtensionId) { throw "Unexpected extension id: $id" }
+        "Glosa installed in $installDir."
     }
     Wait-WebViewExit $profileRoot
 } finally {

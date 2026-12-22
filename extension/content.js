@@ -1,37 +1,26 @@
-// Lleva el estado de cada nota de voz y lo conecta con la vista y el motor.
-// Las transcripciones solo se guardan en memoria mientras WhatsApp está abierto.
+// Keeps the state of each voice note and connects it to the view and the engine.
+// Transcripts only live in memory while WhatsApp is open.
 
-const ERRORS = {
-  "not-found": "WhatsApp no encuentra este mensaje. Sube y baja en el chat y vuelve a intentarlo.",
-  "view-once": "Las notas de voz de una sola escucha no se pueden transcribir.",
-  "audio-unavailable": "WhatsApp no ha podido descargar el audio. Puede que ya no esté disponible.",
-  "whatsapp-changed": "WhatsApp ha cambiado y Glosa no puede leer el audio. Hay que actualizar Glosa.",
-  decode: "No se ha podido leer este audio.",
-  download: "No se ha podido descargar el modelo. Comprueba tu conexión; seguirá por donde iba.",
-  space: "No hay espacio suficiente para guardar el modelo.",
-  engine: "La transcripción ha fallado.",
-  reloaded: "Glosa se ha actualizado. Reinicia WhatsApp para seguir usándola.",
-};
 const FINAL_STATES = ["done", "error", "need-model"];
 const NO_WORDS = [];
 
-const notes = new Map(); // identificador del mensaje -> { state, ... }
-const views = new WeakMap(); // elemento de la nota -> { key, view }
+const notes = new Map(); // message key -> { state, ... }
+const views = new WeakMap(); // note element -> { key, view }
 
 const megabytes = (bytes) => Math.round(bytes / 1e6);
 const fail = (code) => Object.assign(new Error(code), { code });
 
 function describe(entry) {
-  const base = { label: "Transcribir", words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
-  const busy = { ...base, busy: true, label: "Transcribiendo…" };
+  const base = { label: glosaStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
+  const busy = { ...base, busy: true, label: glosaStrings.transcribing };
   switch (entry?.state) {
-    case "audio": return { ...busy, status: "Obteniendo el audio…" };
-    case "waiting": return { ...busy, status: "Preparando…" };
-    case "loading": return { ...busy, status: "Cargando el modelo…" };
+    case "audio": return { ...busy, status: glosaStrings.readingAudio };
+    case "waiting": return { ...busy, status: glosaStrings.preparing };
+    case "loading": return { ...busy, status: glosaStrings.loadingModel };
     case "download":
       return {
         ...busy,
-        status: `Descargando el modelo: ${megabytes(entry.received)} de ${megabytes(entry.total)} MB. Solo la primera vez.`,
+        status: glosaStrings.downloading(megabytes(entry.received), megabytes(entry.total)),
         downloading: true,
         value: entry.received / entry.total,
       };
@@ -39,27 +28,27 @@ function describe(entry) {
       return {
         ...busy,
         words: entry.words,
-        status: entry.words.length ? "" : "Transcribiendo…",
+        status: entry.words.length ? "" : glosaStrings.transcribing,
         value: entry.total > 1 ? Math.max(0.05, entry.done / entry.total) : undefined,
       };
     case "need-model":
       return {
         ...base,
-        label: "Cerrar",
-        status: `Para transcribir en este PC hay que descargar el modelo una vez (${megabytes(entry.bytes)} MB). Tus audios no salen del PC.`,
-        action: "Descargar y transcribir",
+        label: glosaStrings.close,
+        status: glosaStrings.needModel(megabytes(entry.bytes)),
+        action: glosaStrings.download,
       };
     case "done":
-      if (!entry.words.length) return { ...base, status: "No se ha detectado voz.", action: "Reintentar" };
+      if (!entry.words.length) return { ...base, status: glosaStrings.noSpeech, action: glosaStrings.retry };
       return {
         ...base,
-        label: entry.open ? "Ocultar transcripción" : "Ver transcripción",
+        label: entry.open ? glosaStrings.hide : glosaStrings.show,
         words: entry.words,
         status: entry.notice ?? "",
         open: entry.open,
         copy: true,
       };
-    case "error": return { ...base, status: ERRORS[entry.code] ?? ERRORS.engine, action: "Reintentar" };
+    case "error": return { ...base, status: glosaStrings.errors[entry.code] ?? glosaStrings.errors.engine, action: glosaStrings.retry };
     default: return { ...base, open: false };
   }
 }
@@ -109,7 +98,7 @@ function createView(note) {
     onAction: () => transcribe(note, shown.key, entry()?.state === "need-model" || entry()?.code === "download"),
     onWord(time) {
       const { duration, notice } = entry();
-      const next = glosaDom.seek(note, time, duration) ? undefined : "Reproduce la nota una vez para poder moverte por ella.";
+      const next = glosaDom.seek(note, time, duration) ? undefined : glosaStrings.playFirst;
       if (notice !== next) update(shown.key, { ...entry(), notice: next });
     },
     onCopy: () => navigator.clipboard.writeText(entry().words.map((word) => word.text).join(" ")),
@@ -130,14 +119,14 @@ function scan() {
     glosaDom.attach(note, shown.view.button, shown.view.panel);
     if (shown.key !== key) {
       shown.key = key;
-      // Al volver a un mensaje ya transcrito, el texto aparece sin animación.
+      // Coming back to a transcribed message shows the text without animation.
       shown.view.render(describe(notes.get(key)), { animate: false });
     }
   }
 }
 
-// WhatsApp crea y destruye los mensajes al desplazarse: se revisa como mucho una
-// vez por cuadro.
+// WhatsApp creates and destroys messages while scrolling: check at most once per
+// frame.
 let scheduled = false;
 new MutationObserver(() => {
   if (scheduled) return;

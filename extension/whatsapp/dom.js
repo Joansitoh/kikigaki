@@ -1,29 +1,29 @@
-// Único módulo que conoce el HTML de WhatsApp. Comprobado con 2.3000.1060370297.
-// Lo que depende de su código interno está en page.js.
+// The only module that knows WhatsApp's HTML. Checked with 2.3000.1060370297.
+// Whatever depends on its internal code is in page.js.
 globalThis.glosaDom = {
   findVoiceNotes: () => document.querySelectorAll('[data-testid="ptt_audio_body"]'),
 
   attach(note, button, panel) {
-    // Entre el play y la barra: se sube desde la barra hasta la fila que tiene
-    // también el play. En los mensajes enviados, la foto va delante.
+    // Between play and the seek bar: climb from the bar to the row that also
+    // holds play. In sent messages the picture comes first.
     let bar = note.querySelector('[role="slider"]');
     while (bar && bar !== note && !bar.parentElement.querySelector("button")) bar = bar.parentElement;
     if (bar && bar !== note && bar.previousElementSibling !== button) bar.before(button);
 
-    // La hora va en posición absoluta al pie de la burbuja: el texto va después
-    // de ella y no dentro, para no quedar debajo.
+    // The time is absolutely positioned at the bottom of the bubble: the text
+    // goes after it, not inside, so they don't overlap.
     const bubble = note.parentElement;
     if (bubble && bubble.nextElementSibling !== panel) bubble.after(panel);
   },
 
-  // page.js responde de forma síncrona escribiendo el identificador en la nota.
+  // page.js answers synchronously by writing the key on the note.
   keyOf(note) {
     note.dispatchEvent(new CustomEvent("glosa:identify", { bubbles: true }));
     return note.dataset.glosaKey ?? null;
   },
 
-  // Mueve la nota a ese segundo sin reproducirla. page.js cancela el evento si
-  // lo ha conseguido.
+  // Moves the note to that second without playing it. page.js cancels the event
+  // when it succeeds.
   seek(note, time, duration) {
     const detail = JSON.stringify({ time, duration });
     return !note.dispatchEvent(new CustomEvent("glosa:seek", { bubbles: true, cancelable: true, detail }));

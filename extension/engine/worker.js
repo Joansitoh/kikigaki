@@ -1,9 +1,9 @@
-// Atiende las transcripciones de una en una y mantiene el modelo cargado.
+// Runs transcriptions one at a time and keeps the model loaded.
 import { hasModel, downloadModel, readModel, MODEL_BYTES } from "./model-store.js";
 import { createParakeet } from "./parakeet.js";
 import { PADDING_SECONDS, SAMPLE_RATE, splitAudio } from "./split.js";
 
-let engine = null; // promesa del modelo cargado
+let engine = null; // promise of the loaded model
 let queue = Promise.resolve();
 const cancelled = new Set();
 
@@ -33,7 +33,7 @@ async function transcribe({ job, samples, allowDownload }) {
     }
     send({ type: "done", words, duration });
   } catch (err) {
-    // Sin detalles del audio ni del texto.
+    // No details about the audio or the text.
     send({ type: "error", code: err?.code ?? "engine", detail: String(err?.message ?? err).slice(0, 200) });
   } finally {
     cancelled.delete(job);

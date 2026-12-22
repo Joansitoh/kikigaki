@@ -1,5 +1,5 @@
-// Descarga el modelo una sola vez, comprueba su huella y lo guarda en el
-// almacenamiento privado de la extensión. Lo único que se pide a Internet.
+// Downloads the model once, checks its hash and keeps it in the extension's
+// private storage. The only thing requested from the Internet.
 const BASE =
   "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/2b137ccbd5ba5421c1e1391a227af0ab94a9beb5/";
 
@@ -27,7 +27,7 @@ async function sizeOf(dir, name) {
   }
 }
 
-// Un archivo solo pierde el sufijo .part cuando su huella es correcta.
+// A file only loses its .part suffix once its hash is correct.
 export async function hasModel() {
   const dir = await directory();
   for (const file of Object.values(FILES)) if ((await sizeOf(dir, file.name)) !== file.size) return false;
@@ -57,13 +57,13 @@ async function downloadFile(dir, file, onBytes) {
       }
     }
     access.flush();
-    if (offset !== file.size) throw fail("download", "descarga incompleta");
+    if (offset !== file.size) throw fail("download", "incomplete download");
     const bytes = new Uint8Array(file.size);
     access.read(bytes, { at: 0 });
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).toHex();
     if (digest !== file.sha256) {
       access.truncate(0);
-      throw fail("download", "la huella del modelo no coincide");
+      throw fail("download", "model hash mismatch");
     }
   } catch (err) {
     if (err.name === "QuotaExceededError") throw fail("space", err.message);

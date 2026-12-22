@@ -1,8 +1,8 @@
-﻿# Datos y funciones compartidos por los scripts.
+﻿# Data and functions shared by the scripts.
 $ErrorActionPreference = 'Stop'
 
 $FamilyName  = '5319275A.WhatsAppDesktop_cv1g1gvanyjgm'
-$ExtensionId = 'bgodpfagbammjidnjhinckfndgdidagi' # sale de "key" en extension/manifest.json
+$ExtensionId = 'bgodpfagbammjidnjhinckfndgdidagi' # comes from "key" in extension/manifest.json
 $Extension   = (Resolve-Path "$PSScriptRoot\..\extension").Path
 $UserData    = "$env:LOCALAPPDATA\Packages\$FamilyName\LocalCache\EBWebView"
 
@@ -11,8 +11,8 @@ function Get-WhatsAppWebView {
         Where-Object { $_.CommandLine -like "*--webview-exe-name=WhatsApp.Root.exe*" }
 }
 
-# El perfil sigue bloqueado, y sin guardar del todo, hasta que terminan los
-# procesos de WebView2 que lo usan.
+# The profile stays locked, and not fully saved, until the WebView2 processes
+# using it exit.
 function Wait-WebViewExit([string]$ProfileRoot) {
     $lock = "$ProfileRoot\EBWebView\lockfile"
     for ($i = 0; $i -lt 60; $i++) {
@@ -22,13 +22,13 @@ function Wait-WebViewExit([string]$ProfileRoot) {
             return
         } catch { Start-Sleep -Milliseconds 250 }
     }
-    throw 'WebView2 no ha terminado de cerrarse.'
+    throw "WebView2 hasn't finished closing."
 }
 
 function Stop-WhatsApp([switch]$Restart) {
     $running = Get-Process WhatsApp.Root -ErrorAction Ignore
     if (-not $running) { return }
-    if (-not $Restart) { throw 'WhatsApp está abierto. Repite con -Restart para cerrarlo y volver a abrirlo.' }
+    if (-not $Restart) { throw 'WhatsApp is open. Run it again with -Restart to close and reopen it.' }
     $running | Stop-Process -Force
     Wait-WebViewExit (Split-Path $UserData)
 }

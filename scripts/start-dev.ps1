@@ -1,22 +1,22 @@
-﻿# Abre WhatsApp Desktop con la extensión de este repositorio.
-# No pide administrador ni guarda nada en el registro: la variable solo existe
-# en el proceso de WhatsApp que se abre aquí. Si WhatsApp se abre desde Inicio,
-# arranca sin la extensión.
-# -Extra carga además otras extensiones: carpetas que contengan manifest.json.
+﻿# Opens WhatsApp Desktop with the extension in this repository.
+# It needs no administrator and writes nothing to the registry: the variable only
+# exists in the WhatsApp process opened here. Opened from Start, WhatsApp runs
+# without it.
+# -Extra also loads other extensions: folders that contain manifest.json.
 param([switch]$Restart, [string[]]$Extra = @())
 . "$PSScriptRoot\common.ps1"
 
 $paths = @($Extension) + @($Extra | ForEach-Object { (Resolve-Path $_).Path })
 foreach ($path in $paths) {
-    if ($path -match "[\s,']") { throw "La ruta de la extensión no puede tener espacios, comas ni comillas: $path" }
-    if (-not (Test-Path "$path\manifest.json")) { throw "No hay manifest.json en $path" }
+    if ($path -match "[\s,']") { throw "The extension path can't contain spaces, commas or quotes: $path" }
+    if (-not (Test-Path "$path\manifest.json")) { throw "No manifest.json in $path" }
 }
 $flag = "--load-extension=$($paths -join ',')"
 $exe = "$((Get-AppxPackage 5319275A.WhatsAppDesktop).InstallLocation)\WhatsApp.Root.exe"
 Stop-WhatsApp -Restart:$Restart
 
-# El .exe solo se puede ejecutar desde el contexto de su paquete, y ese contexto
-# no hereda nuestro entorno: la variable se define dentro.
+# The .exe can only run from its package context, which doesn't inherit our
+# environment: the variable is set inside.
 $inner = "`$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='$flag'; Start-Process '$exe'"
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
 Invoke-CommandInDesktopPackage -PackageFamilyName $FamilyName -AppId App `
@@ -28,6 +28,6 @@ for ($i = 0; $i -lt 60; $i++) {
     if ($browser) { break }
     Start-Sleep -Milliseconds 500
 }
-if (-not $browser) { throw 'WhatsApp no ha arrancado WebView2 en 30 s.' }
-# WebView2 añade comillas a la ruta.
-"Argumento recibido por WebView2: $($browser.CommandLine.Replace('"', '').Contains($flag))"
+if (-not $browser) { throw "WhatsApp didn't start WebView2 within 30 s." }
+# WebView2 adds quotes to the path.
+"Argument received by WebView2: $($browser.CommandLine.Replace('"', '').Contains($flag))"

@@ -1,5 +1,6 @@
-// Prepara el audio para el modelo. Los límites salen de pruebas en español: con
-// trozos largos, o sin silencio alrededor, Parakeet cambia a inglés o se calla.
+// Prepares the audio for the model. The limits come from tests in Spanish: with
+// long chunks, or without silence around them, Parakeet switches to English or
+// goes quiet.
 export const SAMPLE_RATE = 16000;
 export const PADDING_SECONDS = 0.5;
 const MIN = 10 * SAMPLE_RATE;
@@ -28,8 +29,8 @@ function withPadding(samples) {
   return padded;
 }
 
-// Corta por el punto más silencioso entre los 10 y los 20 s, para no partir palabras.
-// Cada trozo lleva el segundo del audio original en el que empieza.
+// Cuts at the quietest point between 10 and 20 s, to avoid splitting words.
+// Each chunk carries the second of the original audio it starts at.
 export function splitAudio(samples) {
   const parts = [];
   let start = 0;

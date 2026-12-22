@@ -1,13 +1,13 @@
-// Recibe audios de la página, los decodifica y se los pasa al worker.
-// Un worker no puede decodificar audio, y este documento no debe bloquearse.
+// Receives audio from the page, decodes it and hands it to the worker.
+// A worker can't decode audio, and this document must not block.
 
 const SAMPLE_RATE = 16000;
-const IDLE_MS = 5 * 60 * 1000; // el modelo ocupa mucha memoria: se suelta si no se usa
+const IDLE_MS = 5 * 60 * 1000; // the model takes a lot of memory: drop it when unused
 
 let worker = null;
 let idleTimer = null;
 let nextJob = 1;
-const jobs = new Map(); // id -> puerto
+const jobs = new Map(); // id -> port
 
 function getWorker() {
   if (worker) return worker;
