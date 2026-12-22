@@ -31,7 +31,8 @@ Al ejecutar la extensión desde esta carpeta, los cambios se aplican al volver a
 
 1. Comprueba si el botón aparece. Si no, revisa el selector de `dom.js`.
 2. Si aparece pero dice que WhatsApp ha cambiado, revisa los módulos que usa `page.js`: `WAWebMsgCollection`, `WAWebMediaInMemoryBlobCache` y `WAWebMediaStore`.
-3. Anota en `dom.js` la versión con la que lo has comprobado.
+3. Si al pulsar una palabra pide reproducir la nota antes, revisa `seek` en `page.js`: usa `playback.onSeekEnd`, de los componentes de React.
+4. Anota en `dom.js` la versión con la que lo has comprobado.
 
 ## Si cambias el modelo o el corte de audio
 

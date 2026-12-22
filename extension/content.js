@@ -1,4 +1,4 @@
-// Pone un botón "Transcribir" bajo cada nota de voz y muestra el resultado.
+// Lleva el estado de cada nota de voz y lo conecta con la vista y el motor.
 // Las transcripciones solo se guardan en memoria mientras WhatsApp está abierto.
 
 const ERRORS = {
@@ -12,130 +12,83 @@ const ERRORS = {
   engine: "La transcripción ha fallado.",
   reloaded: "Glosa se ha actualizado. Reinicia WhatsApp para seguir usándola.",
 };
-
-const STYLE = `
-  :host { display: block; box-sizing: border-box; width: 0; min-width: 100%; padding: 0 9px 8px; font-size: 13px; line-height: 1.45; }
-  [hidden] { display: none !important; }
-  button { font: inherit; color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); border: 0; border-radius: 99px; padding: 3px 11px; cursor: pointer; }
-  button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
-  button:focus-visible { outline: 2px solid currentColor; }
-  .actions { display: flex; gap: 6px; }
-  .text { margin: 0 0 4px; font-size: 14.2px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; cursor: text; }
-  .status { margin: 0 0 4px; opacity: .8; }
-  progress { display: block; width: 100%; accent-color: #00a884; }
-`;
+const FINAL_STATES = ["done", "error", "need-model"];
+const NO_WORDS = [];
 
 const notes = new Map(); // identificador del mensaje -> { state, ... }
-const hosts = new WeakMap(); // elemento de la nota -> interfaz
+const views = new WeakMap(); // elemento de la nota -> { key, view }
 
 const megabytes = (bytes) => Math.round(bytes / 1e6);
-
-function element(tag, props = {}) {
-  return Object.assign(document.createElement(tag), props);
-}
-
-function createView() {
-  const host = element("glosa-transcript");
-  const root = host.attachShadow({ mode: "closed" });
-  // Que WhatsApp no interprete estos clics y teclas (doble clic = responder).
-  for (const type of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "keydown", "keyup", "contextmenu"]) {
-    root.addEventListener(type, (event) => event.stopPropagation());
-  }
-  const view = {
-    host,
-    key: null,
-    text: element("p", { className: "text" }),
-    status: element("p", { className: "status", role: "status" }),
-    progress: element("progress", { max: 1, ariaLabel: "Progreso" }),
-    primary: element("button", { type: "button" }),
-    copy: element("button", { type: "button", textContent: "Copiar" }),
-  };
-  const actions = element("div", { className: "actions" });
-  actions.append(view.primary, view.copy);
-  root.append(element("style", { textContent: STYLE }), view.text, view.status, view.progress, actions);
-  return view;
-}
+const fail = (code) => Object.assign(new Error(code), { code });
 
 function describe(entry) {
+  const base = { label: "Transcribir", words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
+  const busy = { ...base, busy: true, label: "Transcribiendo…" };
   switch (entry?.state) {
-    case "audio": return { status: "Obteniendo el audio…", busy: true };
-    case "waiting": return { status: "Preparando…", busy: true };
-    case "loading": return { status: "Cargando el modelo…", busy: true };
+    case "audio": return { ...busy, status: "Obteniendo el audio…" };
+    case "waiting": return { ...busy, status: "Preparando…" };
+    case "loading": return { ...busy, status: "Cargando el modelo…" };
     case "download":
       return {
+        ...busy,
         status: `Descargando el modelo: ${megabytes(entry.received)} de ${megabytes(entry.total)} MB. Solo la primera vez.`,
-        busy: true,
+        downloading: true,
         value: entry.received / entry.total,
       };
     case "progress":
-      return { status: "Transcribiendo…", busy: true, value: entry.total > 1 ? entry.done / entry.total : undefined, text: entry.text };
+      return {
+        ...busy,
+        words: entry.words,
+        status: entry.words.length ? "" : "Transcribiendo…",
+        value: entry.total > 1 ? Math.max(0.05, entry.done / entry.total) : undefined,
+      };
     case "need-model":
       return {
+        ...base,
+        label: "Cerrar",
         status: `Para transcribir en este PC hay que descargar el modelo una vez (${megabytes(entry.bytes)} MB). Tus audios no salen del PC.`,
-        primary: "Descargar y transcribir",
+        action: "Descargar y transcribir",
       };
     case "done":
-      return entry.text
-        ? { text: entry.open ? entry.text : "", primary: entry.open ? "Ocultar" : "Ver transcripción", copy: entry.open }
-        : { status: "No se ha detectado voz.", primary: "Reintentar" };
-    case "error": return { status: ERRORS[entry.code] ?? ERRORS.engine, primary: "Reintentar" };
-    default: return { primary: "Transcribir" };
+      if (!entry.words.length) return { ...base, status: "No se ha detectado voz.", action: "Reintentar" };
+      return {
+        ...base,
+        label: entry.open ? "Ocultar transcripción" : "Ver transcripción",
+        words: entry.words,
+        status: entry.notice ?? "",
+        open: entry.open,
+        copy: true,
+      };
+    case "error": return { ...base, status: ERRORS[entry.code] ?? ERRORS.engine, action: "Reintentar" };
+    default: return { ...base, open: false };
   }
-}
-
-function render(view) {
-  const { text = "", status = "", busy = false, value, primary = "", copy = false } = describe(notes.get(view.key));
-  view.text.textContent = text;
-  view.text.hidden = !text;
-  if (view.status.textContent !== status) view.status.textContent = status;
-  view.status.hidden = !status;
-  view.progress.hidden = !busy;
-  if (value === undefined) view.progress.removeAttribute("value");
-  else view.progress.value = value;
-  view.primary.textContent = primary;
-  view.primary.hidden = !primary;
-  view.copy.hidden = !copy;
 }
 
 function update(key, entry) {
-  notes.set(key, entry);
+  if (entry) notes.set(key, entry);
+  else notes.delete(key);
   for (const note of glosaDom.findVoiceNotes()) {
-    const view = hosts.get(note);
-    if (view?.key === key) render(view);
+    const shown = views.get(note);
+    if (shown?.key === key) shown.view.render(describe(entry));
   }
 }
 
-function readAudio(note) {
-  const request = crypto.randomUUID();
-  return new Promise((resolve, reject) => {
-    const onMessage = ({ source, data }) => {
-      if (source !== window || data?.source !== "glosa-page" || data.request !== request) return;
-      window.removeEventListener("message", onMessage);
-      if (data.audio) resolve(new Uint8Array(data.audio));
-      else reject(Object.assign(new Error(data.error), { code: data.error }));
-    };
-    window.addEventListener("message", onMessage);
-    note.dispatchEvent(new CustomEvent("glosa:read-audio", { bubbles: true, detail: request }));
-  });
-}
-
-async function transcribe(note, key, allowDownload) {
+async function transcribe(note, key, allowDownload = false) {
   try {
     update(key, { state: "audio" });
-    const audio = await readAudio(note);
+    const audio = await glosaDom.readAudio(note);
     update(key, { state: "waiting" });
-    if (!chrome.runtime?.id) throw Object.assign(new Error(), { code: "reloaded" });
+    if (!chrome.runtime?.id) throw fail("reloaded");
     const engine = await chrome.runtime.sendMessage({ type: "ensure-engine" });
-    if (!engine?.ok) throw Object.assign(new Error(), { code: "engine" });
+    if (!engine?.ok) throw fail("engine");
 
     const port = chrome.runtime.connect({ name: "transcribe" });
     port.onDisconnect.addListener(() => {
-      if (!["done", "error", "need-model"].includes(notes.get(key).state)) update(key, { state: "error", code: "engine" });
+      if (!FINAL_STATES.includes(notes.get(key)?.state)) update(key, { state: "error", code: "engine" });
     });
-    port.onMessage.addListener((message) => {
-      const { type, job, ...rest } = message;
+    port.onMessage.addListener(({ type, job, ...rest }) => {
       update(key, { state: type, open: true, ...rest });
-      if (type === "done" || type === "error" || type === "need-model") port.disconnect();
+      if (FINAL_STATES.includes(type)) port.disconnect();
     });
     port.postMessage({ audio: audio.toBase64(), allowDownload });
   } catch (err) {
@@ -143,36 +96,43 @@ async function transcribe(note, key, allowDownload) {
   }
 }
 
-function onPrimary(note, view) {
-  const entry = notes.get(view.key);
-  if (entry?.state === "done" && entry.text) update(view.key, { ...entry, open: !entry.open });
-  else transcribe(note, view.key, entry?.state === "need-model" || entry?.code === "download");
+function createView(note) {
+  const shown = { key: null, view: null };
+  const entry = () => notes.get(shown.key);
+  shown.view = createGlosaView({
+    onToggle() {
+      const { state, words, open } = entry() ?? {};
+      if (state === "done" && words.length) update(shown.key, { ...entry(), open: !open });
+      else if (state === "need-model") update(shown.key, null);
+      else transcribe(note, shown.key);
+    },
+    onAction: () => transcribe(note, shown.key, entry()?.state === "need-model" || entry()?.code === "download"),
+    onWord(time) {
+      const { duration, notice } = entry();
+      const next = glosaDom.seek(note, time, duration) ? undefined : "Reproduce la nota una vez para poder moverte por ella.";
+      if (notice !== next) update(shown.key, { ...entry(), notice: next });
+    },
+    onCopy: () => navigator.clipboard.writeText(entry().words.map((word) => word.text).join(" ")),
+  });
+  return shown;
 }
 
 function scan() {
   for (const note of glosaDom.findVoiceNotes()) {
     const key = glosaDom.keyOf(note);
-    let view = hosts.get(note);
+    let shown = views.get(note);
     if (!key) {
-      view?.host.remove();
+      shown?.view.button.remove();
+      shown?.view.panel.remove();
       continue;
     }
-    if (!view) {
-      view = createView();
-      const created = view;
-      created.primary.addEventListener("click", () => onPrimary(note, created));
-      created.copy.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(notes.get(created.key)?.text ?? "");
-        created.copy.textContent = "Copiado";
-        setTimeout(() => { created.copy.textContent = "Copiar"; }, 1500);
-      });
-      hosts.set(note, view);
+    if (!shown) views.set(note, (shown = createView(note)));
+    glosaDom.attach(note, shown.view.button, shown.view.panel);
+    if (shown.key !== key) {
+      shown.key = key;
+      // Al volver a un mensaje ya transcrito, el texto aparece sin animación.
+      shown.view.render(describe(notes.get(key)), { animate: false });
     }
-    if (view.key !== key) {
-      view.key = key;
-      render(view);
-    }
-    glosaDom.attach(note, view.host);
   }
 }
 

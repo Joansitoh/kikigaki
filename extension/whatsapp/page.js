@@ -1,19 +1,36 @@
 // Se ejecuta dentro de la página: usa el código interno de WhatsApp para obtener
 // el audio de un mensaje, igual que su botón de descarga. No reproduce la nota,
-// así que no la marca como escuchada. Solo lee; no envía nada.
+// así que no la marca como escuchada. No envía nada.
 (() => {
   const DOWNLOAD_TIMEOUT_MS = 60000;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const fail = (code) => Object.assign(new Error(code), { code });
 
-  function keyOf(element) {
+  // Busca un dato en los componentes de WhatsApp que contienen al elemento.
+  function findInProps(element, pick) {
     const fiberName = Object.keys(element).find((name) => name.startsWith("__reactFiber$"));
     let fiber = fiberName && element[fiberName];
     for (let i = 0; fiber && i < 60; i++, fiber = fiber.return) {
-      const key = fiber.memoizedProps?.msgKey;
-      if (key) return String(key);
+      const value = fiber.memoizedProps && pick(fiber.memoizedProps);
+      if (value) return value;
     }
-    return element.closest("[data-id]")?.dataset.id ?? null;
+    return null;
+  }
+
+  function keyOf(element) {
+    const key = findInProps(element, (props) => props.msgKey);
+    return key ? String(key) : element.closest("[data-id]")?.dataset.id ?? null;
+  }
+
+  // Hace lo mismo que soltar la barra de la nota en ese punto: no la reproduce.
+  function seek(note, { time, duration }) {
+    const slider = note.querySelector('[role="slider"]');
+    const playback = slider && findInProps(slider, (props) => props.playback?.onSeekEnd && props.playback);
+    if (!playback) return false;
+    // WhatsApp guarda la posición como fracción de su duración, que hasta la
+    // primera reproducción está redondeada a segundos.
+    playback.onSeekEnd((time / duration) * playback.duration);
+    return true;
   }
 
   function findMessage(key) {
@@ -63,6 +80,15 @@
     }
     if (key) target.dataset.glosaKey = key;
     else delete target.dataset.glosaKey;
+  });
+
+  // Cancelar el evento es la forma de responder que se ha movido.
+  document.addEventListener("glosa:seek", (event) => {
+    try {
+      if (seek(event.target, JSON.parse(event.detail))) event.preventDefault();
+    } catch {
+      // Sin cancelar: no se ha podido mover.
+    }
   });
 
   document.addEventListener("glosa:read-audio", async ({ target, detail: request }) => {

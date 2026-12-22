@@ -1,7 +1,7 @@
 // Atiende las transcripciones de una en una y mantiene el modelo cargado.
 import { hasModel, downloadModel, readModel, MODEL_BYTES } from "./model-store.js";
 import { createParakeet } from "./parakeet.js";
-import { splitAudio } from "./split.js";
+import { PADDING_SECONDS, SAMPLE_RATE, splitAudio } from "./split.js";
 
 let engine = null; // promesa del modelo cargado
 let queue = Promise.resolve();
@@ -22,14 +22,16 @@ async function transcribe({ job, samples, allowDownload }) {
     }
     const { run } = await engine;
     const parts = splitAudio(samples);
-    const texts = [];
+    const duration = samples.length / SAMPLE_RATE;
+    const words = [];
     for (const [i, part] of parts.entries()) {
       if (cancelled.has(job)) return;
-      send({ type: "progress", done: i, total: parts.length, text: texts.join(" ") });
-      const text = await run(part);
-      if (text) texts.push(text);
+      send({ type: "progress", done: i, total: parts.length, words, duration });
+      for (const { text, time } of await run(part.samples)) {
+        words.push({ text, time: Math.max(0, part.start + time - PADDING_SECONDS) });
+      }
     }
-    send({ type: "done", text: texts.join(" ") });
+    send({ type: "done", words, duration });
   } catch (err) {
     // Sin detalles del audio ni del texto.
     send({ type: "error", code: err?.code ?? "engine", detail: String(err?.message ?? err).slice(0, 200) });

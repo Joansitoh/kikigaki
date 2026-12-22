@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/captura.png" width="420" alt="Una nota de voz con su transcripción debajo y los botones Ocultar y Copiar">
+  <img src="docs/captura.png" width="420" alt="Una nota de voz con el botón de transcribir junto al de reproducir y el texto debajo">
 </p>
 
 *Glosa: nota que se escribe junto a un texto para explicarlo.*
@@ -20,7 +20,8 @@
 
 ## Qué hace
 
-- Añade un botón **Transcribir** bajo cada nota de voz. El texto aparece ahí mismo y se puede copiar.
+- Añade un botón **Transcribir** junto al de reproducir de cada nota de voz. El texto aparece debajo y se puede copiar.
+- Al pulsar una palabra, la nota se coloca en ese momento para escucharla desde ahí.
 - Transcribe en el propio PC, con el procesador. No necesita tarjeta gráfica, cuenta ni clave.
 - No reproduce la nota para transcribirla.
 - En las notas largas, el texto va apareciendo por partes.
@@ -75,7 +76,8 @@ WhatsApp Desktop es WhatsApp Web dentro de WebView2. Glosa es una extensión Man
 | Parte | Qué hace |
 |---|---|
 | `extension/whatsapp/` | Lo único que conoce WhatsApp: encuentra las notas y pide el audio a la propia página |
-| `extension/content.js` | El botón, el progreso y el texto |
+| `extension/content.js` | El estado de cada nota: qué se está transcribiendo y qué ha salido |
+| `extension/view.js` | Lo que se ve: el botón, el progreso y el texto |
 | `extension/engine/` | Descarga el modelo, corta el audio en trozos y lo transcribe en un documento oculto |
 | `scripts/install.ps1` | Registra la extensión en el perfil de WhatsApp |
 

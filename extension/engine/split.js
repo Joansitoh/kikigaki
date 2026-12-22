@@ -1,9 +1,10 @@
 // Prepara el audio para el modelo. Los límites salen de pruebas en español: con
 // trozos largos, o sin silencio alrededor, Parakeet cambia a inglés o se calla.
 export const SAMPLE_RATE = 16000;
+export const PADDING_SECONDS = 0.5;
 const MIN = 10 * SAMPLE_RATE;
 const MAX = 20 * SAMPLE_RATE;
-const PADDING = SAMPLE_RATE / 2;
+const PADDING = PADDING_SECONDS * SAMPLE_RATE;
 const WINDOW = SAMPLE_RATE / 5;
 const STEP = SAMPLE_RATE / 50;
 
@@ -28,14 +29,15 @@ function withPadding(samples) {
 }
 
 // Corta por el punto más silencioso entre los 10 y los 20 s, para no partir palabras.
+// Cada trozo lleva el segundo del audio original en el que empieza.
 export function splitAudio(samples) {
   const parts = [];
   let start = 0;
   while (samples.length - start > MAX) {
     const end = quietestPoint(samples, start + MIN, start + MAX);
-    parts.push(withPadding(samples.subarray(start, end)));
+    parts.push({ start: start / SAMPLE_RATE, samples: withPadding(samples.subarray(start, end)) });
     start = end;
   }
-  parts.push(withPadding(samples.subarray(start)));
+  parts.push({ start: start / SAMPLE_RATE, samples: withPadding(samples.subarray(start)) });
   return parts;
 }

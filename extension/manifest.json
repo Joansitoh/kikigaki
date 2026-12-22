@@ -14,7 +14,7 @@
     },
     {
       "matches": ["https://web.whatsapp.com/*"],
-      "js": ["whatsapp/dom.js", "content.js"],
+      "js": ["whatsapp/dom.js", "view.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

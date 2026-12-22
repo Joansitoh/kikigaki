@@ -3,6 +3,8 @@ import * as ort from "../vendor/onnxruntime-web/ort.wasm.min.mjs";
 
 const STATE = [2, 1, 640];
 const MAX_TOKENS_PER_FRAME = 10;
+const FRAME_SECONDS = 0.08;
+const WORD_START = "\u2581";
 
 export async function createParakeet(model) {
   ort.env.wasm.wasmPaths = new URL("../vendor/onnxruntime-web/", import.meta.url).href;
@@ -29,6 +31,7 @@ export async function createParakeet(model) {
     return best;
   }
 
+  // Devuelve [{ text, time }]: cada palabra y el segundo en el que empieza.
   async function run(samples) {
     const mel = await features.run({
       waveforms: new ort.Tensor("float32", samples, [1, samples.length]),
@@ -40,7 +43,7 @@ export async function createParakeet(model) {
     const length = Number(encoded.encoded_lengths.data[0]);
 
     // Decodificación voraz TDT: cada paso da un token y cuántos cuadros avanzar.
-    const tokens = [];
+    const words = [];
     const frame = new Float32Array(size);
     let state1 = emptyState();
     let state2 = emptyState();
@@ -59,7 +62,9 @@ export async function createParakeet(model) {
       const token = argmax(scores, 0, vocab.length);
       let advance = argmax(scores, vocab.length, scores.length) - vocab.length;
       if (token !== blank) {
-        tokens.push(token);
+        const piece = vocab[token];
+        if (piece.startsWith(WORD_START) || words.length === 0) words.push({ text: "", time: t * FRAME_SECONDS });
+        words.at(-1).text += piece.replaceAll(WORD_START, "");
         last = token;
         state1 = out.output_states_1;
         state2 = out.output_states_2;
@@ -69,7 +74,7 @@ export async function createParakeet(model) {
       if (advance > 0) emitted = 0;
       t += advance;
     }
-    return tokens.map((id) => vocab[id]).join("").replaceAll("\u2581", " ").trim();
+    return words.filter((word) => word.text);
   }
 
   return { run };
