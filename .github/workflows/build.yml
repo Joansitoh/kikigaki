@@ -47,6 +47,7 @@ jobs:
     timeout-minutes: 5
     concurrency: release
     permissions:
+      actions: read # to download the .exe from this run
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
