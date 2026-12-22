@@ -3,9 +3,9 @@
 MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes voice notes locally. What it does, installation and limits are in `README.md`; setup, rules and publishing in `CONTRIBUTING.md`.
 
 ## Decisions
-- Current scope: **transcription only**, local. Translating and summarizing come later. Themes are not of interest.
-- Everything in the repository is in English, commits included. The interface is in English and Spanish. Talk to the user in Spanish.
-- If something required sending audio or text to an external service, ask the user first.
+- Current scope: **transcription only**, local. Translating and summarizing come later.
+- Everything in the repository is in English, commits included. The interface is in English and Spanish.
+- Audio and text stay on the PC. Anything that would send them to an external service needs the maintainer's approval first.
 - Engine: Parakeet TDT 0.6b v3 int8 in WASM (CPU). Tested against Whisper large-v3-turbo q4f16 in WebGPU: more mistakes and over 4 times slower on an i5-1235U. Whisper small in WebGPU didn't finish 134 s of audio in 110 s.
 - The same model in a native program (sherpa-onnx) only goes from 0.21 to 0.18 s per second of audio: not worth installing another program.
 - Chunks of 10 to 20 s with 0.5 s of silence around them (`engine/split.js`). With chunks of up to 30 s and no silence, one test went from 12% to 46% wrong words. Passing the decoder state between chunks or penalizing English words makes it worse.
@@ -31,7 +31,7 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - WhatsApp already loads its own extension, Zoom (`ppncngpjbffnoddcfkinoiplldkmafkc`). Leave it alone.
 - The `.ps1` files have a BOM: PowerShell 5.1 needs it for non-ASCII characters.
 
-## Environment
-- Don't run `Glosa-Setup.exe` on the user's PC: it is tested in CI.
-- Closing WhatsApp interrupts the user: warn and wait for an answer before using `-Restart`.
+## Working rules
+- `Glosa-Setup.exe` is tested in CI. Don't run it on someone's PC without asking.
+- `-Restart` force-closes WhatsApp: ask first.
 - No audio, text or screenshots from real chats in logs, git or services.
