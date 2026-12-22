@@ -20,9 +20,9 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - Time of each word: 0.01 s median deviation and 0.41 s at worst, over 48 s of synthetic voice. Play starts at the clicked word, also if the note was already playing.
 - `install.ps1` with `-TestDir`: install, load without arguments, reinstall and remove.
 - On real WhatsApp Desktop (2.2649.103.0): `install.ps1` leaves it registered and enabled in the profile, and WhatsApp opens again. With `start-dev.ps1` an extension also loads.
+- Real notes in WhatsApp Desktop with a session: tried by the maintainer, works well.
 
 ## Not verified
-- Downloading and reading a real note in WhatsApp Desktop with a session.
 - The installer on the real WhatsApp profile: only with `--test-dir`.
 
 ## Tricks

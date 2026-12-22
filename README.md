@@ -12,8 +12,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" width="420" alt="A voice note with the transcribe button next to play and the text below">
+  <img src="docs/screenshot.png" alt="WhatsApp Desktop on Windows with a voice note transcribed inside the chat">
 </p>
+
+<p align="center"><sub>Simulated chat: the people and messages are made up.</sub></p>
 
 *Kikigaki* (聞き書き) is Japanese for writing down what you hear. It is also the tradition of putting on paper what people tell aloud.
 
@@ -27,6 +29,18 @@
 - Doesn't play the note to transcribe it.
 - Long notes show their text as it is transcribed.
 - Interface in English and Spanish, depending on the language WhatsApp runs in.
+
+## How to use it
+
+<p align="center">
+  <img src="docs/demo.webp" alt="Clicking the transcribe button, the text appearing, and clicking a word to play the note from there">
+</p>
+
+1. **Click the icon next to play.** The ring around it shows the progress, and the text appears below the note.
+2. **Click any word** to move the note there, then press play to listen from that point.
+3. **Copy** the text, or click the icon again to hide it.
+
+It works the same with the notes you receive and the ones you send.
 
 ## Install
 

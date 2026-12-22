@@ -29,6 +29,10 @@ When running the extension from this folder, changes apply the next time you lau
 - Code, comments, documentation and commits are in English. Interface texts are in English and Spanish, in `extension/strings.js` and `installer/Strings.cs`.
 - The `key` in `manifest.json` sets the extension id. If it changes, users lose the downloaded model.
 
+## README images
+
+`docs/demo.html` is a simulated WhatsApp Desktop chat that uses the extension's own button and transcript. If they change, open it in a browser and take `docs/screenshot.png` and `docs/demo.webp` again.
+
 ## Publishing a version
 
 Every push builds and tests the installer, which can be downloaded from its run in the *Actions* tab. To publish it as a version:

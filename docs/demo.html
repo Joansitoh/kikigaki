@@ -1,0 +1,280 @@
+<!doctype html>
+<!-- Simulated WhatsApp Desktop chat for the README images. The people and messages
+     are made up; the button and the transcript come from the extension's own code.
+     Open it in a browser and click the icon next to play. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Kikigaki demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: 1fr 46px; place-items: center; font: 14.2px/1.4 "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fafafa;
+    background: radial-gradient(90% 120% at 15% 0%, #2f8f83 0%, transparent 60%), radial-gradient(90% 120% at 100% 100%, #1b5e8a 0%, transparent 65%), #123b45; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+  svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; }
+  .dim { color: #a5a5a5; }
+
+  .window { width: 1100px; height: 664px; display: grid; grid-template: 36px 1fr / 60px 330px 1fr; overflow: hidden; border-radius: 9px; background: #161717; box-shadow: 0 0 0 1px #ffffff26, 0 24px 60px #0009; }
+  .titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; padding-left: 14px; font-size: 12px; background: #1d1f1f; }
+  .titlebar .logo { width: 17px; height: 17px; stroke: none; }
+  .controls { margin-left: auto; display: flex; height: 100%; }
+  .controls svg { width: 46px; height: 100%; padding: 13px 18px; stroke-width: 1; stroke-linecap: butt; }
+
+  .taskbar { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; background: #1b2528e6; border-top: 1px solid #ffffff1a; position: relative; font-size: 11.5px; line-height: 1.35; }
+  .taskbar span { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 5px; }
+  .taskbar span svg { stroke: none; }
+  .taskbar .on { background: #ffffff1f; }
+  .taskbar .on::after { content: ""; position: absolute; bottom: 1px; width: 16px; height: 3px; border-radius: 9px; background: #5fc9d8; }
+  .taskbar div { position: absolute; right: 16px; text-align: right; }
+
+  .rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 14px; background: #1d1f1f; color: #b6b6b6; border-right: 1px solid #ffffff14; }
+  .rail > * { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+  .rail .on { background: #ffffff1a; color: #fafafa; }
+  .rail .gap { flex: 1; }
+
+  .list { border-right: 1px solid #ffffff14; padding: 0 10px; overflow: hidden; }
+  .list header { display: flex; align-items: center; gap: 18px; height: 58px; padding: 0 8px; font-size: 21px; font-weight: 600; }
+  .list header span { flex: 1; }
+  .search { display: flex; align-items: center; gap: 12px; height: 38px; margin: 0 4px 10px; padding: 0 14px; border-radius: 99px; background: #2e2f2f; color: #a5a5a5; }
+  .search svg { width: 17px; height: 17px; }
+  .chips { display: flex; gap: 7px; margin: 0 4px 10px; font-size: 13px; color: #a5a5a5; }
+  .chips span { padding: 4px 12px; border-radius: 99px; border: 1px solid #ffffff21; }
+  .chips .on { background: #103529; border-color: #103529; color: #d9fdd3; }
+  .chat { display: grid; grid-template-columns: 48px 1fr auto; gap: 1px 13px; align-items: center; padding: 11px 10px; border-radius: 12px; }
+  .chat.on { background: #2e2f2f; }
+  .chat .avatar { grid-row: span 2; width: 48px; height: 48px; }
+  .chat b { font-weight: 500; font-size: 15.5px; }
+  .chat time { font-size: 12px; color: #a5a5a5; }
+  .chat p { margin: 0; color: #a5a5a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat p svg { display: inline-block; vertical-align: -2px; margin-right: 5px; width: 15px; height: 15px; }
+  .chat i { justify-self: end; min-width: 20px; padding: 0 6px; border-radius: 99px; background: #21c063; color: #0a0a0a; font: 600 12px/20px "Segoe UI"; text-align: center; }
+  .chat .new { color: #21c063; }
+
+  .avatar { display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: var(--fg); background: var(--bg); }
+  .avatar svg { width: 62%; height: 62%; fill: currentColor; stroke: none; }
+
+  .conversation { display: flex; flex-direction: column; min-width: 0; background: #161717; }
+  .conversation > header { display: flex; align-items: center; gap: 24px; height: 58px; padding: 0 20px 0 16px; }
+  .conversation > header .avatar { width: 40px; height: 40px; margin-right: -10px; }
+  .conversation > header div:nth-child(2) { flex: 1; line-height: 1.3; }
+  .conversation > header b { font-weight: 500; font-size: 15.5px; }
+  .conversation > header small { display: block; font-size: 12.5px; color: #a5a5a5; }
+  .messages { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; padding: 0 48px 10px; }
+  .day { align-self: center; margin-bottom: 9px; padding: 5px 12px; border-radius: 8px; background: #242626; font-size: 12.5px; color: #c4c4c4; }
+  .message { position: relative; align-self: flex-start; max-width: 80%; border-radius: 9px; background: #242626; box-shadow: 0 1px 1px #0003; }
+  .message.out { align-self: flex-end; background: #144d37; }
+  .message + .message:not(.same) { margin-top: 9px; }
+  .message:not(.same)::before { content: ""; position: absolute; top: 0; left: -7px; border: 8px solid transparent; border-top-color: #242626; border-radius: 3px; }
+  .message.out:not(.same)::before { left: auto; right: -7px; border-top-color: #144d37; }
+  .text { padding: 6px 10px 7px; }
+  .text time { float: right; margin: 5px 0 -4px 14px; }
+  .message time { font-size: 11px; color: #ffffff99; display: inline-flex; gap: 3px; align-items: center; }
+  .message time svg { width: 15px; height: 15px; color: #53bdeb; }
+
+  .voice { width: 372px; }
+  .note { display: flex; align-items: center; height: 68px; padding: 6px 10px; }
+  .note .avatar { position: relative; overflow: visible; flex: none; width: 54px; height: 54px; }
+  .note .avatar::after { content: ""; }
+  .note .mic { position: absolute; left: -5px; bottom: -2px; width: 20px; height: 20px; padding: 2px; fill: none; stroke: #21c063; stroke-width: 2.4; }
+  .out .note .mic { left: auto; right: -5px; stroke: #53bdeb; }
+  .out .note .avatar { order: -1; margin-right: 6px; }
+  .play { flex: none; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; margin-right: 4px; }
+  .play svg { width: 25px; height: 25px; fill: currentColor; stroke: none; }
+  .seek { position: relative; flex: 1; height: 28px; margin-right: 16px; }
+  .out .seek { margin-right: 6px; }
+  .wave { display: flex; align-items: center; justify-content: space-between; height: 100%; }
+  .wave i { width: 2.5px; border-radius: 2px; background: #ffffff4d; }
+  .wave i.past { background: #ffffffd9; }
+  .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #21c063; }
+  .out .knob { background: #53bdeb; }
+  .meta { position: absolute; inset: auto 0 -19px 0; display: flex; justify-content: space-between; font-size: 11px; color: #ffffff99; }
+
+  .composer { display: flex; align-items: center; gap: 16px; height: 48px; margin: 4px 14px 14px; padding: 0 16px; border-radius: 99px; background: #242626; color: #a5a5a5; }
+  .composer span { flex: 1; }
+</style>
+
+<svg hidden style="display:none">
+  <symbol id="logo" viewBox="0 0 24 24"><path fill="#21c063" d="M12 1a11 11 0 0 0-9.500 16.500L1 23l5.700-1.500A11 11 0 1 0 12 1z"/><path fill="#fff" d="M8.600 6.500c-.9 0-2 1-2 2.700 0 3.600 4.600 8.300 8.500 8.300 1.700 0 2.700-1.100 2.700-2.300 0-.5-2.500-1.800-3-1.600s-.9 1.300-1.400 1.200c-1.500-.5-3.400-2.200-4-3.800-.1-.5 1-1 1.100-1.500S9.300 6.500 8.600 6.500z"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4"/><path d="M3.5 20.5c0-4.6 4-6.6 8.5-6.6s8.5 2 8.5 6.6z"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.6"/><circle cx="16.7" cy="9.3" r="2.9"/><path d="M1.5 19.5c0-4 3.2-5.6 7-5.6s7 1.6 7 5.6zM17 19.5h5.5c0-3.7-2.400-5.300-5.800-5.300 1 1 1.400 3 .3 5.300z"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path stroke-width="3.400" d="M12 5v0M12 12v0M12 19v0"/></symbol>
+  <symbol id="read" viewBox="0 0 24 24"><path d="m1.500 13 4.500 4.500L16 7M11 16.500l1.500 1L22.500 7"/></symbol>
+</svg>
+
+<div class="window">
+  <div class="titlebar">
+    <svg class="logo"><use href="#logo"/></svg>
+    WhatsApp
+    <div class="controls">
+      <svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg>
+      <svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1"/></svg>
+      <svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10"/></svg>
+    </div>
+  </div>
+
+  <nav class="rail">
+    <span class="on"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h18v13H8l-5 4z"/><path stroke="#1d1f1f" d="M7.500 8.500h9M7.500 12.500h6"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><path d="M5 3.500h4l1.500 5-2.500 2a13 13 0 0 0 5.500 5.500l2-2.500 5 1.500v4c0 1-1 1.500-2 1.500C10.500 20 4 13.500 3.500 5.500c0-1 .5-2 1.500-2z"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3a9 9 0 0 1 8.500 6M20.700 14A9 9 0 0 1 14 20.800M9.500 20.700A9 9 0 0 1 9 3.500"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><use href="#people"/></svg></span>
+    <span class="gap"></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></svg></span>
+    <span class="avatar" style="--bg:#0b3a4a;--fg:#53bdeb;width:30px;height:30px"><svg><use href="#person"/></svg></span>
+  </nav>
+
+  <section class="list">
+    <header><span>Chats</span>
+      <svg viewBox="0 0 24 24"><path d="M12 4H4v13h3v4l5-4h8v-6M17 2.500v7M13.500 6h7"/></svg>
+      <svg><use href="#more"/></svg></header>
+    <div class="search"><svg><use href="#search"/></svg>Search or start a new chat</div>
+    <div class="chips"><span class="on">All</span><span>Unread</span><span>Favorites</span><span>Groups</span></div>
+    <div id="chats"></div>
+  </section>
+
+  <main class="conversation">
+    <header>
+      <span class="avatar" style="--bg:#4a2f16;--fg:#ffd279"><svg><use href="#person"/></svg></span>
+      <div><b>Emma</b><small>online</small></div>
+      <svg viewBox="0 0 24 24"><rect x="2.500" y="6" width="13" height="12" rx="2.500"/><path d="m15.500 11 6-3.500v9l-6-3.500"/></svg>
+      <svg><use href="#search"/></svg>
+      <svg><use href="#more"/></svg>
+    </header>
+    <div class="messages">
+      <div class="day">Today</div>
+      <div class="message out"><div class="text">What time do you get in on Friday?<time>17:02 <svg><use href="#read"/></svg></time></div></div>
+      <div class="message"><div class="text">I'm walking, I'll send you a voice note 😅<time>17:04</time></div></div>
+      <div class="message same voice" id="first"></div>
+      <div class="message out voice" id="second"></div>
+      <div class="message"><div class="text">Perfect, see you there!<time>17:09</time></div></div>
+    </div>
+    <div class="composer">
+      <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14.500c2 2.600 6 2.600 8 0M9 9.500v0M15 9.500v0"/></svg>
+      <span>Type a message</span>
+      <svg><use href="#mic"/></svg>
+    </div>
+  </main>
+</div>
+
+<div class="taskbar">
+  <span><svg viewBox="0 0 24 24" fill="#4cc2ff" style="fill:#4cc2ff"><path d="M2 2h9.500v9.500H2zM12.500 2H22v9.500h-9.500zM2 12.500h9.500V22H2zM12.500 12.500H22V22h-9.500z"/></svg></span>
+  <span><svg viewBox="0 0 24 24"><path fill="#f7c64b" d="M2 5.500A1.500 1.500 0 0 1 3.500 4H9l2 2.500h9.500A1.500 1.500 0 0 1 22 8v10.500a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 18.500z"/><path fill="#ffe08a" d="M2 9.500h20v9a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 18.500z"/></svg></span>
+  <span class="on"><svg><use href="#logo"/></svg></span>
+  <div>17:10<br>12/22/2026</div>
+</div>
+
+<script src="../extension/strings.js"></script>
+<script src="../extension/view.js"></script>
+<script src="../extension/whatsapp/dom.js"></script>
+<script>
+const CHATS = [
+  ["Emma", "17:09", "Perfect, see you there!", "#4a2f16", "#ffd279", "person"],
+  ["Weekend hike", "16:41", "Noah: I'll bring the map", "#103529", "#5fd6a0", "people", 3],
+  ["Lucas", "15:20", ["mic", "0:47"], "#3b1f3f", "#e3a5ef", "person", 1],
+  ["Book club", "13:05", "You: Chapter 4 for Tuesday", "#0b3a4a", "#53bdeb", "people"],
+  ["Olivia", "11:32", "Thank you so much 🙏", "#4a1d24", "#ff9aa6", "person"],
+  ["Dentist", "Yesterday", "Your appointment is confirmed", "#33363a", "#b9c0c7", "person"],
+  ["Mateo", "Yesterday", ["mic", "1:12"], "#2b3a12", "#c1de78", "person"],
+];
+const FIRST = `Hi! So my train gets in at ten past six, and from the station it's five minutes on foot.
+  I booked the table for eight, so we have time to leave the bags at the hotel first.
+  Oh, and bring a jacket, because it gets cold at night.`;
+const SECOND = "Great, I'll wait for you at the main entrance, next to the coffee shop.";
+
+const icon = (name, className = "") => `<svg class="${className}"><use href="#${name}"/></svg>`;
+// Only made-up text from this file goes through innerHTML.
+document.getElementById("chats").innerHTML = CHATS.map(([name, time, last, bg, fg, shape, unread], i) => `
+  <div class="chat ${i ? "" : "on"}"><span class="avatar" style="--bg:${bg};--fg:${fg}">${icon(shape)}</span><b>${name}</b>
+  <time class="${unread ? "new" : ""}">${time}</time><p>${Array.isArray(last) ? icon("mic") + last[1] : last}</p>${unread ? `<i>${unread}</i>` : "<span></span>"}</div>`).join("");
+
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.500v15a1 1 0 0 0 1.500.8l12-7.500a1 1 0 0 0 0-1.600l-12-7.500A1 1 0 0 0 7 4.500z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4.500" height="16" rx="1"/><rect x="13.500" y="4" width="4.500" height="16" rx="1"/></svg>';
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function voiceNote(id, { duration, sent, script, avatar }) {
+  const root = document.getElementById(id);
+  const bars = Array.from({ length: 44 }, (_, i) => {
+    const height = 4 + 20 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.43 + duration)) ** 0.8;
+    return `<i style="height:${height.toFixed(1)}px"></i>`;
+  }).join("");
+  root.innerHTML = `<div><div class="note" data-testid="ptt_audio_body"><button class="play" aria-label="Play">${PLAY}</button>
+    <div class="seek"><div class="wave" role="slider">${bars}</div><span class="knob"></span><div class="meta"><span></span><time>${sent}</time></div></div>
+    <span class="avatar" style="${avatar}">${icon("person")}${icon("mic", "mic")}</span></div></div>`;
+  const note = root.querySelector(".note");
+  const play = root.querySelector(".play");
+  const all = script.trim().split(/\s+/);
+  const letters = all.join("").length;
+  let before = 0;
+  const words = all.map((text) => {
+    const time = 0.4 + (duration - 1) * (before / letters);
+    before += text.length;
+    return { text, time };
+  });
+
+  let position = 0;
+  let playing = false;
+  const clockText = root.querySelector(".meta span");
+  function show() {
+    const done = position / duration;
+    root.querySelector(".knob").style.left = `${done * 100}%`;
+    root.querySelectorAll(".wave i").forEach((bar, i, { length }) => bar.classList.toggle("past", i / length < done));
+    const shown = Math.floor(position || duration);
+    clockText.textContent = `${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, "0")}`;
+  }
+  function setPlaying(on) {
+    playing = on;
+    play.innerHTML = on ? PAUSE : PLAY;
+    let last = performance.now();
+    requestAnimationFrame(function step(now) {
+      if (!playing) return;
+      position = Math.min(duration, position + Math.max(0, now - last) / 1000);
+      last = now;
+      if (position === duration) { position = 0; setPlaying(false); }
+      show();
+      if (playing) requestAnimationFrame(step);
+    });
+  }
+  play.onclick = () => setPlaying(!playing);
+
+  // The same states that content.js shows.
+  const idle = { label: kikigakiStrings.transcribe, words: [], status: "", action: "", open: false, busy: false, downloading: false, copy: false };
+  const busy = { ...idle, label: kikigakiStrings.transcribing, open: true, busy: true };
+  const finished = (open) => ({ ...idle, label: open ? kikigakiStrings.hide : kikigakiStrings.show, words, open, copy: true });
+  let state = "idle";
+  async function transcribe() {
+    state = "busy";
+    view.render({ ...busy, status: kikigakiStrings.transcribing, value: 0.05 });
+    await wait(1100);
+    const half = Math.ceil(words.length / 2);
+    if (words.length > 20) {
+      view.render({ ...busy, words: words.slice(0, half), value: 0.5 });
+      await wait(1500);
+    }
+    view.render(finished((state = "open") === "open"));
+  }
+  const view = createKikigakiView({
+    onToggle() {
+      if (state === "idle") return transcribe();
+      if (state !== "busy") view.render(finished((state = state === "open" ? "closed" : "open") === "open"));
+    },
+    onAction() {},
+    onWord(time) { position = time; show(); },
+    onCopy: async () => {},
+  });
+  kikigakiDom.attach(note, view.button, view.panel);
+  view.render(idle, { animate: false });
+  show();
+  return {
+    root, button: view.button, panel: view.panel, words,
+    seek: (time) => { position = time; show(); },
+    finish: () => view.render(finished((state = "open") === "open"), { animate: false }),
+  };
+}
+
+globalThis.demo = {
+  first: voiceNote("first", { duration: 17, sent: "17:05", script: FIRST, avatar: "--bg:#4a2f16;--fg:#ffd279" }),
+  second: voiceNote("second", { duration: 5, sent: "17:07 " + icon("read"), script: SECOND, avatar: "--bg:#0b3a4a;--fg:#53bdeb" }),
+};
+</script>
+</html>
