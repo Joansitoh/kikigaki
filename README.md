@@ -5,6 +5,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Joansitoh/kikigaki/releases/latest"><img src="docs/button-download.svg" alt="Download for Windows" height="48"></a>&nbsp;&nbsp;
+  <a href="https://buymeacoffee.com/joancabrera"><img src="docs/button-coffee.svg" alt="Buy me a coffee" height="48"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Joansitoh/kikigaki/releases/latest"><img src="https://img.shields.io/github/v/release/Joansitoh/kikigaki?color=21c063" alt="Latest version"></a>
   <a href="https://github.com/Joansitoh/kikigaki/actions/workflows/build.yml"><img src="https://github.com/Joansitoh/kikigaki/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
   <img src="https://img.shields.io/badge/WhatsApp_Desktop-Windows-0078D4" alt="WhatsApp Desktop for Windows">
