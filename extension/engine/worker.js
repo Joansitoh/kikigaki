@@ -8,6 +8,20 @@ let engine = null; // promise of the loaded model
 let loaded = null; // which one it is
 let queue = Promise.resolve();
 const cancelled = new Set();
+const downloads = new Map(); // model -> { done, listeners }
+
+// Two requests for the same model share one download.
+function download(model, onProgress) {
+  if (!downloads.has(model)) {
+    const listeners = new Set();
+    const done = downloadModel(model, (received) => {
+      for (const listener of listeners) listener({ type: "download", received, total: modelBytes(model) });
+    }).finally(() => downloads.delete(model));
+    downloads.set(model, { done, listeners });
+  }
+  downloads.get(model).listeners.add(onProgress);
+  return downloads.get(model).done;
+}
 
 async function transcribe({ job, model, samples, allowDownload }) {
   const send = (message) => postMessage({ job, ...message });
@@ -16,8 +30,7 @@ async function transcribe({ job, model, samples, allowDownload }) {
     if (!engine || loaded !== model) {
       if (!(await hasModel(model))) {
         if (!allowDownload) return send({ type: "need-model" });
-        const total = modelBytes(model);
-        await downloadModel(model, (received) => send({ type: "download", received, total }));
+        await download(model, send);
       }
       send({ type: "loading" });
       // Only one fits comfortably in memory.
@@ -48,7 +61,19 @@ async function transcribe({ job, model, samples, allowDownload }) {
   }
 }
 
+// From the settings, without a note. It doesn't wait for the transcriptions.
+async function downloadOnly({ job, model }) {
+  const send = (message) => postMessage({ job, ...message });
+  try {
+    if (!(await hasModel(model))) await download(model, send);
+    send({ type: "downloaded" });
+  } catch (err) {
+    send({ type: "error", code: err?.code ?? "download" });
+  }
+}
+
 self.onmessage = ({ data }) => {
   if (data.type === "cancel") cancelled.add(data.job);
+  if (data.type === "download") downloadOnly(data);
   if (data.type === "transcribe") queue = queue.then(() => transcribe(data));
 };

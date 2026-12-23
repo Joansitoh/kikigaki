@@ -2,6 +2,14 @@
 
 Versions follow [SemVer](https://semver.org/). The number comes from `extension/manifest.json`.
 
+## 0.6.0
+
+- Kikigaki has its own button in WhatsApp's sidebar, above Settings. It opens a panel to choose the language, and to download or delete models, without needing a voice note.
+- The **Language** button is gone from below the transcripts.
+- The notice of a new version moves to that panel. A dot on the button says there is something to do.
+- A model can be downloaded while another one transcribes.
+- The time of a voice note stays in its place instead of going down over the buttons.
+
 ## 0.5.0
 
 - Kikigaki now says when there is a new version, below a transcript and with a link to download it. It asks GitHub at most once a day, only when you transcribe something, and sends nothing about you, the audio or the text.

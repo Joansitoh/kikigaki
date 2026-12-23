@@ -118,7 +118,7 @@
     <span><svg viewBox="0 0 24 24"><path d="M5 3.500h4l1.500 5-2.500 2a13 13 0 0 0 5.500 5.500l2-2.500 5 1.500v4c0 1-1 1.500-2 1.500C10.500 20 4 13.500 3.500 5.500c0-1 .5-2 1.500-2z"/></svg></span>
     <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3a9 9 0 0 1 8.500 6M20.700 14A9 9 0 0 1 14 20.800M9.500 20.700A9 9 0 0 1 9 3.500"/></svg></span>
     <span><svg viewBox="0 0 24 24"><use href="#people"/></svg></span>
-    <span class="gap"></span>
+    <span class="gap" id="kikigaki"></span>
     <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></svg></span>
     <span class="avatar" style="--bg:#0b3a4a;--fg:#53bdeb;width:30px;height:30px"><svg><use href="#person"/></svg></span>
   </nav>
@@ -167,6 +167,7 @@
 <script src="../extension/strings.js"></script>
 <script src="../extension/flags.js"></script>
 <script src="../extension/view.js"></script>
+<script src="../extension/settings.js"></script>
 <script src="../extension/whatsapp/dom.js"></script>
 <script>
 const CHATS = [
@@ -239,18 +240,9 @@ function voiceNote(id, { duration, sent, script, avatar }) {
   play.onclick = () => setPlaying(!playing);
 
   // The same states that content.js shows.
-  const idle = { label: kikigakiStrings.transcribe, words: [], status: "", action: "", open: false, busy: false, downloading: false, copy: false, choosing: false };
-  const library = {
-    selected: "european",
-    models: [
-      { id: "european", languages: ["es", "en", "fr", "de", "it", "pt", "nl", "pl", "ro", "uk", "ru", "el", "cs", "hu", "sv", "da", "fi", "bg", "hr", "sk", "sl", "lt", "lv", "et", "mt"], bytes: 660e6, stored: 660e6, downloaded: true },
-      { id: "catalan", languages: ["ca", "es"], bytes: 209e6, stored: 0, downloaded: false },
-      { id: "basque", languages: ["eu"], bytes: 725e6, stored: 0, downloaded: false },
-    ],
-  };
+  const idle = { label: kikigakiStrings.transcribe, words: [], status: "", action: "", open: false, busy: false, downloading: false, copy: false, language: false };
   const busy = { ...idle, label: kikigakiStrings.transcribing, open: true, busy: true };
-  const finished = (open) => ({ ...idle, label: open ? kikigakiStrings.hide : kikigakiStrings.show, words, open, copy: true, library, choosing });
-  let choosing = false;
+  const finished = (open) => ({ ...idle, label: open ? kikigakiStrings.hide : kikigakiStrings.show, words, open, copy: true });
   let state = "idle";
   async function transcribe() {
     state = "busy";
@@ -271,9 +263,6 @@ function voiceNote(id, { duration, sent, script, avatar }) {
     onAction() {},
     onWord(time) { position = time; show(); },
     onCopy: async () => {},
-    onChoose() { choosing = !choosing; view.render(finished(true)); },
-    onSelect() {},
-    onDelete() {},
   });
   kikigakiDom.attach(note, view.button, view.panel);
   view.render(idle, { animate: false });
@@ -285,7 +274,26 @@ function voiceNote(id, { duration, sent, script, avatar }) {
   };
 }
 
+// The button in the sidebar and its panel, with the models content.js would get.
+const library = {
+  selected: "european",
+  models: [
+    { id: "european", languages: ["es", "en", "fr", "de", "it", "pt", "nl", "pl", "ro", "uk", "ru", "el", "cs", "hu", "sv", "da", "fi", "bg", "hr", "sk", "sl", "lt", "lv", "et", "mt"], bytes: 660e6, stored: 660e6, downloaded: true },
+    { id: "catalan", languages: ["ca", "es"], bytes: 209e6, stored: 0, downloaded: false },
+    { id: "basque", languages: ["eu"], bytes: 725e6, stored: 0, downloaded: false },
+  ],
+};
+const settings = createKikigakiSettings({
+  onOpen() {},
+  onSelect(id) { library.selected = id; settings.render(library, new Map()); },
+  onDownload() {},
+  onDelete() {},
+});
+document.getElementById("kikigaki").after(settings.host);
+settings.render(library, new Map());
+
 globalThis.demo = {
+  settings,
   first: voiceNote("first", { duration: 17, sent: "17:05", script: FIRST, avatar: "--bg:#4a2f16;--fg:#ffd279" }),
   second: voiceNote("second", { duration: 5, sent: "17:07 " + icon("read"), script: SECOND, avatar: "--bg:#0b3a4a;--fg:#53bdeb" }),
 };

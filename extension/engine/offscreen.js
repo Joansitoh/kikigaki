@@ -18,7 +18,7 @@ function getWorker() {
   worker = new Worker("worker.js", { type: "module" });
   worker.onmessage = ({ data }) => {
     const port = jobs.get(data.job);
-    if (data.type === "done" || data.type === "error" || data.type === "need-model") finish(data.job);
+    if (["done", "downloaded", "error", "need-model"].includes(data.type)) finish(data.job);
     port?.postMessage(data);
   };
   worker.onerror = () => {
@@ -81,10 +81,9 @@ async function decode(bytes) {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "transcribe") return;
+  if (port.name !== "transcribe" && port.name !== "download") return;
   const job = nextJob++;
   jobs.set(job, port);
-  checkForUpdate(); // the answer arrives while it transcribes
   clearTimeout(idleTimer);
 
   port.onDisconnect.addListener(() => {
@@ -93,6 +92,14 @@ chrome.runtime.onConnect.addListener((port) => {
     finish(job);
   });
 
+  if (port.name === "download") {
+    port.onMessage.addListener(({ model }) => {
+      if (Object.hasOwn(MODELS, model)) getWorker().postMessage({ type: "download", job, model });
+    });
+    return;
+  }
+
+  checkForUpdate(); // the answer arrives while it transcribes
   port.onMessage.addListener(async (message) => {
     let samples;
     try {

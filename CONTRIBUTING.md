@@ -16,7 +16,7 @@ dotnet build installer -c Release             # creates the installer in install
 .\scripts\test-installer.ps1 -Window          # tests the .exe without touching WhatsApp
 ```
 
-`start-dev.ps1` only lasts for that session: opened from Start, WhatsApp loads the installed version, if any. `-Restart` force-closes WhatsApp.
+`start-dev.ps1` only lasts for that session, and it unregisters the installed version: run `install.ps1` to get it back. `-Restart` force-closes WhatsApp.
 
 When running the extension from this folder, changes apply the next time you launch `start-dev.ps1`. With the installed version, run `install.ps1` again.
 
@@ -31,7 +31,7 @@ When running the extension from this folder, changes apply the next time you lau
 
 ## README images
 
-`docs/demo.html` is a simulated WhatsApp Desktop chat that uses the extension's own button and transcript. If they change, open it in a browser and take `docs/screenshot.png` and `docs/demo.webp` again.
+`docs/demo.html` is a simulated WhatsApp Desktop chat that uses the extension's own button and transcript. If they change, open it in a browser and take `docs/screenshot.png`, `docs/languages.png` and `docs/demo.webp` again.
 
 ## Publishing a version
 
@@ -45,7 +45,7 @@ A published version never changes: publish another one instead.
 
 ## If WhatsApp changes
 
-1. Check whether the button shows up. If not, review the selector in `dom.js`.
+1. Check whether the buttons show up. If the one in the notes doesn't, or the one in the sidebar floats in a corner, review the selectors in `dom.js`.
 2. If it does but says WhatsApp has changed, review the modules used by `page.js`: `WAWebMsgCollection`, `WAWebMediaInMemoryBlobCache` and `WAWebMediaStore`.
 3. If clicking a word asks you to play the note first, review `seek` in `page.js`: it uses `playback.onSeekEnd`, from the React components.
 4. Write down in `dom.js` the version you checked it with.

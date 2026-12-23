@@ -39,13 +39,20 @@
 ## How to use it
 
 <p align="center">
-  <img src="docs/demo.webp" alt="Clicking the transcribe button, the text appearing, and clicking a word to play the note from there">
+  <img src="docs/demo.webp" alt="Opening the Kikigaki panel in the sidebar, clicking the transcribe button, the text appearing, and clicking a word to play the note from there">
 </p>
 
 1. **Click the icon next to play.** The ring around it shows the progress, and the text appears below the note.
 2. **Click any word** to move the note there, then press play to listen from that point.
 3. **Copy** the text, or click the icon again to hide it.
-4. **Language** changes the model, shows what each one understands and deletes the downloaded ones.
+
+### Choose the language
+
+<p align="center">
+  <img src="docs/languages.png" width="460" alt="The Kikigaki panel in WhatsApp's sidebar, with the languages of each model as flags">
+</p>
+
+The Kikigaki button in the sidebar, above Settings, sets the language of your voice notes for every chat. Each model shows what it understands and what it takes, and is downloaded or deleted there. A dot on the button means there is a model to download or a new version.
 
 It works the same with the notes you receive and the ones you send.
 
@@ -55,11 +62,12 @@ You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.m
 
 1. Download `kikigaki-<version>-windows-setup.exe` from the [**latest release**](https://github.com/Joansitoh/kikigaki/releases/latest).
 2. Open it and click **Install**. If WhatsApp is open, it closes and opens again.
-3. On a voice note, click the icon next to the play button. The first time, Kikigaki asks which languages you need and downloads that model (209 to 725 MB).
+3. Click the Kikigaki button in the sidebar, above Settings, and download the model of your language (209 to 725 MB).
+4. On a voice note, click the icon next to the play button.
 
 The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/kikigaki/releases).
 
-**To update Kikigaki**, download and open the installer of the new version. It doesn't update itself, but from 0.5.0 on it says below a transcript when there is a new version. **To remove it**, open the installer again. If you had Glosa, its previous name, installing Kikigaki replaces it. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**To update Kikigaki**, download and open the installer of the new version. It doesn't update itself, but the button in the sidebar gets a dot when there is a new version. **To remove it**, open the installer again. If you had Glosa, its previous name, installing Kikigaki replaces it. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 <details>
 <summary>Install from source, without the .exe</summary>
@@ -115,7 +123,7 @@ WhatsApp Desktop is WhatsApp Web inside WebView2. Kikigaki is a Manifest V3 exte
 |---|---|
 | `extension/whatsapp/` | The only part that knows WhatsApp: finds the notes and asks the page itself for the audio |
 | `extension/content.js` | The state of each note: what is being transcribed and what came out |
-| `extension/view.js`, `strings.js`, `flags.js` | What you see: the button, the progress, the text and the models, in each language |
+| `extension/view.js`, `settings.js`, `strings.js`, `flags.js` | What you see: the button and the text of each note, and the panel in the sidebar |
 | `extension/engine/` | Downloads the models (`models.js` lists them), checks for new versions, splits the audio and transcribes it in a hidden document |
 | `installer/` | The installer: copies the extension and registers it in WhatsApp's profile |
 
