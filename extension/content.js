@@ -6,7 +6,8 @@ const NO_WORDS = [];
 
 const notes = new Map(); // message key -> { state, ... }
 const views = new WeakMap(); // note element -> { key, view }
-let library = null; // { models, selected, error }, as the engine tells it
+let library = null; // { models, selected, update, error }, as the engine tells it
+let announced = false; // the new version, only once each time WhatsApp opens
 
 const megabytes = (bytes) => Math.round(bytes / 1e6);
 const fail = (code) => Object.assign(new Error(code), { code });
@@ -19,7 +20,7 @@ const isOutdated = (entry) => entry.state === "done" && library !== null && entr
 function describe(entry) {
   const base = {
     label: kikigakiStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false,
-    library, choosing: entry?.choosing === true && library !== null,
+    library, choosing: entry?.choosing === true && library !== null, update: entry?.update ?? "",
   };
   const chosen = chosenModel();
   const download = chosen && !chosen.downloaded ? kikigakiStrings.download : "";
@@ -81,6 +82,7 @@ async function updateModels(action, id) {
   const engine = await chrome.runtime.sendMessage({ type: "ensure-engine" });
   if (!engine?.ok) throw fail("engine");
   library = (await chrome.runtime.sendMessage({ type: "models", action, id })) ?? library;
+  if (!library) throw fail("engine");
   for (const note of kikigakiDom.findVoiceNotes()) {
     const shown = views.get(note);
     if (shown && notes.has(shown.key)) shown.view.render(describe(notes.get(shown.key)));
@@ -109,6 +111,10 @@ async function transcribe(note, key, allowDownload = false) {
           if (type === "need-model") [type, rest] = ["error", { code: err?.code ?? "engine" }];
         }
         port.disconnect();
+        if (type === "done" && library?.update && !announced) {
+          announced = true;
+          rest.update = library.update;
+        }
       }
       update(key, { state: type, open: true, choosing: type === "need-model", ...rest });
     });

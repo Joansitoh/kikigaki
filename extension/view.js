@@ -42,6 +42,8 @@ const PANEL_STYLE = `${SHARED_STYLE}
   .actions button { padding: 3px 11px; border-radius: 99px; background: color-mix(in srgb, currentColor 9%, transparent); transition: background .2s; }
   .actions button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
   .actions .choose[aria-expanded="true"] { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .update { margin: 8px 0 0; font-size: 12px; opacity: .8; }
+  .update a { color: inherit; }
   .models { min-width: 0; margin: 9px 0 2px; padding: 0; border: 0; }
   .models legend { padding: 0; margin-bottom: 5px; opacity: .8; }
   .model { display: flex; align-items: start; gap: 4px; margin-bottom: 4px; border-radius: 9px; background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -57,6 +59,8 @@ const PANEL_STYLE = `${SHARED_STYLE}
   .delete svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   @media (prefers-reduced-motion: reduce) { .fold { transition: none; } .text span { animation: none; } }
 `;
+
+const DOWNLOAD_PAGE = "https://github.com/Joansitoh/kikigaki/releases/latest";
 
 const STAGGER_MS = 40; // between one word and the next
 const MAX_STAGGER_MS = 1800; // for a whole chunk: the next one takes about 2 s
@@ -146,7 +150,10 @@ globalThis.createKikigakiView = ({ onToggle, onAction, onWord, onCopy, onChoose,
   const choose = element("button", { type: "button", className: "choose", textContent: kikigakiStrings.model, onclick: onChoose });
   const problem = element("p", { className: "status", role: "status" });
   const models = element("fieldset", { className: "models" }, element("legend", { textContent: kikigakiStrings.chooseModel }), problem);
-  const content = element("div", { className: "content" }, text, status, progress, element("div", { className: "actions" }, action, copy, choose), models);
+  const version = element("span");
+  const update = element("p", { className: "update" }, version, " · ",
+    element("a", { href: DOWNLOAD_PAGE, target: "_blank", rel: "noreferrer", textContent: kikigakiStrings.getUpdate }));
+  const content = element("div", { className: "content" }, text, status, progress, element("div", { className: "actions" }, action, copy, choose), models, update);
   const fold = element("div", { className: "fold" }, content);
   const button = createHost("kikigaki-button", BUTTON_STYLE, main);
   const panel = createHost("kikigaki-transcript", PANEL_STYLE, fold);
@@ -217,6 +224,8 @@ globalThis.createKikigakiView = ({ onToggle, onAction, onWord, onCopy, onChoose,
     choose.ariaExpanded = String(state.choosing);
     models.hidden = !state.choosing || state.busy;
     if (state.choosing) renderModels(state.library);
+    update.hidden = !state.update;
+    version.textContent = state.update ? kikigakiStrings.newVersion(state.update) : "";
 
     open = state.open;
     fold.classList.toggle("open", open);

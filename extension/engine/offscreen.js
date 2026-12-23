@@ -3,6 +3,7 @@
 // which model is chosen and deletes the downloaded ones.
 import { deleteModel, hasModel, modelBytes, storedBytes } from "./model-store.js";
 import { DEFAULT_MODEL, MODELS } from "./models.js";
+import { availableUpdate, checkForUpdate } from "./updates.js";
 
 const SAMPLE_RATE = 16000;
 const IDLE_MS = 5 * 60 * 1000; // the model takes a lot of memory: drop it when unused
@@ -48,7 +49,7 @@ async function listModels() {
   const models = await Promise.all(Object.entries(MODELS).map(async ([id, { languages }]) => (
     { id, languages, bytes: modelBytes(id), downloaded: await hasModel(id), stored: await storedBytes(id) }
   )));
-  return { models, selected: selectedModel() };
+  return { models, selected: selectedModel(), update: await availableUpdate() };
 }
 
 async function changeModels({ action, id }) {
@@ -83,6 +84,7 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "transcribe") return;
   const job = nextJob++;
   jobs.set(job, port);
+  checkForUpdate(); // the answer arrives while it transcribes
   clearTimeout(idleTimer);
 
   port.onDisconnect.addListener(() => {

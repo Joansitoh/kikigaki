@@ -59,7 +59,7 @@ You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.m
 
 The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/kikigaki/releases).
 
-**To update Kikigaki**, download and open the installer of the new version: it doesn't update itself. **To remove it**, open the installer again. If you had Glosa, its previous name, installing Kikigaki replaces it. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**To update Kikigaki**, download and open the installer of the new version. It doesn't update itself, but from 0.5.0 on it says below a transcript when there is a new version. **To remove it**, open the installer again. If you had Glosa, its previous name, installing Kikigaki replaces it. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 <details>
 <summary>Install from source, without the .exe</summary>
@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Restart
 ## Privacy
 
 - Neither audio nor text leaves your PC.
-- Kikigaki only connects to the Internet to download the models from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
+- Kikigaki only connects to the Internet for two things: to download the models from Hugging Face, and to ask GitHub which is the latest version, at most once a day and only when you transcribe. Like any website, they see your IP address, but nothing about you, the audio or the text is sent. WhatsApp downloads any missing audio, as if you had pressed its own button.
 - Transcripts aren't saved: they are gone when WhatsApp closes.
 - No telemetry and no logs. It never sends messages.
 
@@ -116,7 +116,7 @@ WhatsApp Desktop is WhatsApp Web inside WebView2. Kikigaki is a Manifest V3 exte
 | `extension/whatsapp/` | The only part that knows WhatsApp: finds the notes and asks the page itself for the audio |
 | `extension/content.js` | The state of each note: what is being transcribed and what came out |
 | `extension/view.js`, `strings.js`, `flags.js` | What you see: the button, the progress, the text and the models, in each language |
-| `extension/engine/` | Downloads the models (`models.js` lists them), splits the audio and transcribes it in a hidden document |
+| `extension/engine/` | Downloads the models (`models.js` lists them), checks for new versions, splits the audio and transcribes it in a hidden document |
 | `installer/` | The installer: copies the extension and registers it in WhatsApp's profile |
 
 The default model is NVIDIA's [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), run with [ONNX Runtime Web](https://onnxruntime.ai). It was compared with Whisper large-v3-turbo on the integrated graphics: on the same 10 sentences, Whisper got more words wrong (8.4% against 3.7%) and took over 4 times longer.

@@ -1,5 +1,5 @@
 // Downloads each model once, checks its hash and keeps it in the extension's
-// private storage. The only thing requested from the Internet.
+// private storage. Along with updates.js, all that is requested from the Internet.
 import { MODELS } from "./models.js";
 
 export const modelBytes = (id) => Object.values(MODELS[id].files).reduce((sum, file) => sum + file.size, 0);

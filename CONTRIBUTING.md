@@ -9,7 +9,7 @@ Thanks for your interest. Bugs and proposals go in *Issues*; for large changes, 
 The extension isn't compiled: it is JavaScript with nothing to install. The tests need [Bun](https://bun.sh), and the installer needs the .NET SDK, version 8 or later.
 
 ```powershell
-bun test                                      # audio splitting, models and interface texts
+bun test                                      # audio splitting, models, updates and texts
 .\scripts\start-dev.ps1 -Restart              # opens WhatsApp with the extension in this folder
 .\scripts\install.ps1 -TestDir C:\tmp\test    # tries the install script without touching WhatsApp
 dotnet build installer -c Release             # creates the installer in installer\bin\Release\net48

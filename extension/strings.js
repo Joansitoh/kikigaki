@@ -30,6 +30,8 @@ const STRINGS = {
     confirmDelete: (size) => `Delete ${size} MB?`,
     modelBusy: "Wait for the transcription to finish to delete it.",
     transcribeAgain: "Transcribe again",
+    newVersion: (version) => `Kikigaki ${version} is available`,
+    getUpdate: "Download",
     noSpeech: "No speech detected.",
     playFirst: "Play the note once to be able to jump around it.",
     errors: {
@@ -74,6 +76,8 @@ const STRINGS = {
     confirmDelete: (size) => `¿Borrar ${size} MB?`,
     modelBusy: "Espera a que termine la transcripción para borrarlo.",
     transcribeAgain: "Volver a transcribir",
+    newVersion: (version) => `Kikigaki ${version} ya está disponible`,
+    getUpdate: "Descargar",
     noSpeech: "No se ha detectado voz.",
     playFirst: "Reproduce la nota una vez para poder moverte por ella.",
     errors: {

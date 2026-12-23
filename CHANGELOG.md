@@ -2,6 +2,11 @@
 
 Versions follow [SemVer](https://semver.org/). The number comes from `extension/manifest.json`.
 
+## 0.5.0
+
+- Kikigaki now says when there is a new version, below a transcript and with a link to download it. It asks GitHub at most once a day, only when you transcribe something, and sends nothing about you, the audio or the text.
+- Versions before this one don't say it: update them by hand once.
+
 ## 0.4.0
 
 - **Catalan and Basque**, each with its own model. The new **Language** button below a transcript shows what each model understands, with flags, and changes it.

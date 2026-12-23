@@ -16,6 +16,7 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - Installed with `AddBrowserExtensionAsync` on the profile, without administrator. Registry policies require it.
 - The installer, `kikigaki-<version>-windows-setup.exe` (.NET Framework 4.8, unsigned) carries the extension and WebView2 inside. It shares `installer/KikigakiSetup.cs` with `install.ps1`, which compiles it as C# 5.
 - Called Glosa until 0.2.0. The extension id is the same, so installing replaces it and keeps the model; the installers also delete `%LOCALAPPDATA%\Glosa`.
+- New versions are announced once each time WhatsApp opens (`engine/updates.js`, approved by the maintainer). It reads `manifest.json` in `main`, not GitHub's API, which allows 60 requests an hour per network: a version in `main` whose release fails is announced anyway.
 - The version comes only from `manifest.json`. If it is new when it reaches `main`, CI publishes the release with the notes in `CHANGELOG.md`.
 
 ## Verified (2026-12-22, WebView2 159.0.4402.72, WhatsApp Web 2.3000.1060370297)
@@ -24,10 +25,10 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - `install.ps1` with `-TestDir`: install, load without arguments, reinstall and remove.
 - On real WhatsApp Desktop (2.2649.103.0): `install.ps1` leaves it registered and enabled in the profile, and WhatsApp opens again. With `start-dev.ps1` an extension also loads.
 - Real notes in WhatsApp Desktop with a session: tried by the maintainer, works well.
-- Choosing, downloading, changing and deleting models (2026-12-23): in headless Edge, on a made-up page served as `web.whatsapp.com`.
+- Choosing, downloading, changing and deleting models, and the new-version notice (2026-12-23): in headless Edge, on a made-up page served as `web.whatsapp.com`.
 
 ## Not verified
-- The model list inside real WhatsApp Desktop.
+- The model list and the new-version link inside real WhatsApp Desktop.
 - The installer on the real WhatsApp profile: only with `--test-dir`.
 
 ## Tricks
@@ -35,6 +36,7 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - Without a session, a message can be created with `MsgCollection.add` and rendered with `WAWebPttMessageComponent.react`; WhatsApp reloads the page after a while.
 - A covered window pauses `requestAnimationFrame`: the buttons show up once it is visible again.
 - WhatsApp already loads its own extension, Zoom (`ppncngpjbffnoddcfkinoiplldkmafkc`). Leave it alone.
+- The hidden document only has part of `chrome.runtime`: `getManifest` is missing.
 - The `.ps1` files have a BOM: PowerShell 5.1 needs it for non-ASCII characters.
 
 ## Working rules
