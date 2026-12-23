@@ -33,6 +33,7 @@
 - Transcribes on your own PC, using the processor. No graphics card, account or key needed.
 - Doesn't play the note to transcribe it.
 - Long notes show their text as it is transcribed.
+- Understands 25 European languages, and also Catalan and Basque with their own models.
 - Interface in English and Spanish, depending on the language WhatsApp runs in.
 
 ## How to use it
@@ -44,6 +45,7 @@
 1. **Click the icon next to play.** The ring around it shows the progress, and the text appears below the note.
 2. **Click any word** to move the note there, then press play to listen from that point.
 3. **Copy** the text, or click the icon again to hide it.
+4. **Language** changes the model, shows what each one understands and deletes the downloaded ones.
 
 It works the same with the notes you receive and the ones you send.
 
@@ -53,7 +55,7 @@ You need Windows 10 or 11 and [WhatsApp from the Microsoft Store](https://apps.m
 
 1. Download `kikigaki-<version>-windows-setup.exe` from the [**latest release**](https://github.com/Joansitoh/kikigaki/releases/latest).
 2. Open it and click **Install**. If WhatsApp is open, it closes and opens again.
-3. On a voice note, click the icon next to the play button. The first time, Kikigaki asks to download the speech model (660 MB).
+3. On a voice note, click the icon next to the play button. The first time, Kikigaki asks which languages you need and downloads that model (209 to 725 MB).
 
 The installer isn't signed, so Windows may warn you when you open it: **More info → Run anyway**. Its SHA-256 is in the notes of each [release](https://github.com/Joansitoh/kikigaki/releases).
 
@@ -75,23 +77,34 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Restart
 ## Privacy
 
 - Neither audio nor text leaves your PC.
-- Kikigaki only connects to the Internet to download the model from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
+- Kikigaki only connects to the Internet to download the models from Hugging Face. WhatsApp downloads any missing audio, as if you had pressed its own button.
 - Transcripts aren't saved: they are gone when WhatsApp closes.
 - No telemetry and no logs. It never sends messages.
 
 ## Quality and limits
 
-Measured on a laptop with an Intel Core i5-1235U and 16 GB of memory, using public recordings in Spanish compressed like voice notes:
-
-| Audio | Wrong words | Time |
+| Model | Languages | Download |
 |---|---|---|
-| 22 single sentences from Common Voice (Spain and Latin America) | 2.6% | 0.21 s per second of audio |
-| 4 readings of about 90 s from Multilingual LibriSpeech | 5.0% | 0.16–0.20 s per second of audio |
+| European languages | [25](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), detected on its own | 660 MB |
+| Catalan and Spanish | Detected on its own. Writes without capitals or punctuation | 209 MB |
+| Basque | Only Basque | 725 MB |
+
+Measured on a laptop with an Intel Core i5-1235U and 16 GB of memory, using public recordings compressed like voice notes:
+
+| Model | Audio | Wrong words | Time per second of audio |
+|---|---|---|---|
+| European | Spanish: 22 single sentences from Common Voice (Spain and Latin America) | 2.6% | 0.21 s |
+| European | Spanish: 4 readings of about 90 s from Multilingual LibriSpeech | 5.0% | 0.16–0.20 s |
+| Catalan and Spanish | Catalan: 10 single sentences from FLEURS | 8.5% | 0.31 s |
+| Catalan and Spanish | Spanish: 6 single sentences from FLEURS | 2.1% | 0.33 s |
+| Basque | Basque: 10 single sentences from Common Voice | 7.1% | up to 0.48 s |
+
+The European model got 75% of the words wrong on those same Catalan sentences.
 
 - These are people reading aloud. Expect more mistakes with noise, music or several people talking at once.
 - Names and foreign words come out worst.
-- It detects the language on its own among [25 European ones](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). **Catalan, Galician and Basque aren't included.** Only Spanish has been measured.
-- With the model loaded it takes about 1.5 GB of memory, released after 5 minutes without use.
+- One model is used at a time, for every chat. **Galician isn't included.** Only Spanish, Catalan and Basque have been measured.
+- With the European model loaded it takes about 1.5 GB of memory, released after 5 minutes without use.
 - View-once notes can't be transcribed.
 
 ## How it works
@@ -102,11 +115,11 @@ WhatsApp Desktop is WhatsApp Web inside WebView2. Kikigaki is a Manifest V3 exte
 |---|---|
 | `extension/whatsapp/` | The only part that knows WhatsApp: finds the notes and asks the page itself for the audio |
 | `extension/content.js` | The state of each note: what is being transcribed and what came out |
-| `extension/view.js`, `strings.js` | What you see: the button, the progress and the text, in each language |
-| `extension/engine/` | Downloads the model, splits the audio and transcribes it in a hidden document |
+| `extension/view.js`, `strings.js`, `flags.js` | What you see: the button, the progress, the text and the models, in each language |
+| `extension/engine/` | Downloads the models (`models.js` lists them), splits the audio and transcribes it in a hidden document |
 | `installer/` | The installer: copies the extension and registers it in WhatsApp's profile |
 
-The model is NVIDIA's [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), run with [ONNX Runtime Web](https://onnxruntime.ai). It was compared with Whisper large-v3-turbo on the integrated graphics: on the same 10 sentences, Whisper got more words wrong (8.4% against 3.7%) and took over 4 times longer.
+The default model is NVIDIA's [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), run with [ONNX Runtime Web](https://onnxruntime.ai). It was compared with Whisper large-v3-turbo on the integrated graphics: on the same 10 sentences, Whisper got more words wrong (8.4% against 3.7%) and took over 4 times longer.
 
 ## Risks
 
@@ -126,5 +139,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 Kikigaki's code is under the [MIT](LICENSE) license. It uses third-party work:
 
 - **Parakeet TDT 0.6b v3**, by NVIDIA, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downloaded [converted to ONNX and quantized to int8](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) by istupakov.
+- **stt_ca-es_conformer_transducer_large**, by the [AINA project](https://huggingface.co/projecte-aina/stt_ca-es_conformer_transducer_large) of the Barcelona Supercomputing Center, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downloaded [converted to ONNX and quantized to 8 bits](https://huggingface.co/ferran-artero/stt_ca-es_conformer_transducer_large-onnx) by Ferran Artero.
+- **Parakeet TDT 0.6b v3 Basque**, by [Itzune](https://huggingface.co/itzune/parakeet-tdt-0.6b-v3-basque), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downloaded [converted to ONNX and quantized to int8](https://huggingface.co/xezpeleta/parakeet-tdt-0.6b-v3-basque-onnx-asr) by xezpeleta.
+- **onnx-asr** 0.13.0, by istupakov, under [MIT](extension/vendor/onnx-asr/LICENSE): the files that turn audio into the input of the models.
 - **ONNX Runtime Web** 1.31.1, by Microsoft, under [MIT](extension/vendor/onnxruntime-web/LICENSE).
 - **WebView2 SDK**, by Microsoft, inside the installer, under [its own license](installer/WebView2-LICENSE.txt).

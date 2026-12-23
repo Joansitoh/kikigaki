@@ -9,7 +9,7 @@ Thanks for your interest. Bugs and proposals go in *Issues*; for large changes, 
 The extension isn't compiled: it is JavaScript with nothing to install. The tests need [Bun](https://bun.sh), and the installer needs the .NET SDK, version 8 or later.
 
 ```powershell
-bun test                                      # audio splitting and interface texts
+bun test                                      # audio splitting, models and interface texts
 .\scripts\start-dev.ps1 -Restart              # opens WhatsApp with the extension in this folder
 .\scripts\install.ps1 -TestDir C:\tmp\test    # tries the install script without touching WhatsApp
 dotnet build installer -c Release             # creates the installer in installer\bin\Release\net48
@@ -50,7 +50,11 @@ A published version never changes: publish another one instead.
 3. If clicking a word asks you to play the note first, review `seek` in `page.js`: it uses `playback.onSeekEnd`, from the React components.
 4. Write down in `dom.js` the version you checked it with.
 
-## If you change the model or the audio splitting
+## Adding a model
+
+Any NeMo transducer exported to ONNX fits in `extension/engine/models.js`, pinned to a revision and with the hash of each file. It also needs a name in both languages in `strings.js` and, for new languages, a flag in `flags.js`. Don't change the `folder` or the file names of a published model: whoever has it would have to download it again.
+
+## If you change a model or the audio splitting
 
 Measure before and after with audio longer than a minute, not just single sentences. With chunks over 20 s, or without silence around them, Parakeet may switch to English or skip whole sentences.
 

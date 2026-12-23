@@ -6,9 +6,12 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - Current scope: **transcription only**, local. Translating and summarizing come later.
 - Everything in the repository is in English, commits included. The interface is in English and Spanish.
 - Audio and text stay on the PC. Anything that would send them to an external service needs the maintainer's approval first.
-- Engine: Parakeet TDT 0.6b v3 int8 in WASM (CPU). Tested against Whisper large-v3-turbo q4f16 in WebGPU: more mistakes and over 4 times slower on an i5-1235U. Whisper small in WebGPU didn't finish 134 s of audio in 110 s.
+- Default engine: Parakeet TDT 0.6b v3 int8 in WASM (CPU). Tested against Whisper large-v3-turbo q4f16 in WebGPU: more mistakes and over 4 times slower on an i5-1235U. Whisper small in WebGPU didn't finish 134 s of audio in 110 s.
 - The same model in a native program (sherpa-onnx) only goes from 0.21 to 0.18 s per second of audio: not worth installing another program.
 - Chunks of 10 to 20 s with 0.5 s of silence around them (`engine/split.js`). With chunks of up to 30 s and no silence, one test went from 12% to 46% wrong words. Passing the decoder state between chunks or penalizing English words makes it worse.
+- One model per group of languages (`engine/models.js`), chosen by hand and used for every chat. All are NeMo transducers, so they share `engine/transducer.js`. The choice lives in the extension's `localStorage`, in the hidden document.
+- Catalan: AINA's Conformer Transducer, 8.5% wrong words on 10 FLEURS sentences against 75% with Parakeet. Its converter reports that it skips phrases when there is music; it didn't happen in 4 minutes of clean speech. Lowering the score of blank doesn't improve it, and at 3 it makes words up on noise.
+- Flags are drawn in `flags.js`: Windows has no flag emoji, and Catalan and Basque have none.
 - Clicking a word calls React's `playback.onSeekEnd`, not `audio.currentTime`: on play, WhatsApp goes back to the position React holds. It only moves the note; it doesn't play it.
 - Installed with `AddBrowserExtensionAsync` on the profile, without administrator. Registry policies require it.
 - The installer, `kikigaki-<version>-windows-setup.exe` (.NET Framework 4.8, unsigned) carries the extension and WebView2 inside. It shares `installer/KikigakiSetup.cs` with `install.ps1`, which compiles it as C# 5.
@@ -21,8 +24,10 @@ MV3 extension loaded into WhatsApp Desktop (Store, WebView2) that transcribes vo
 - `install.ps1` with `-TestDir`: install, load without arguments, reinstall and remove.
 - On real WhatsApp Desktop (2.2649.103.0): `install.ps1` leaves it registered and enabled in the profile, and WhatsApp opens again. With `start-dev.ps1` an extension also loads.
 - Real notes in WhatsApp Desktop with a session: tried by the maintainer, works well.
+- Choosing, downloading, changing and deleting models (2026-12-23): in headless Edge, on a made-up page served as `web.whatsapp.com`.
 
 ## Not verified
+- The model list inside real WhatsApp Desktop.
 - The installer on the real WhatsApp profile: only with `--test-dir`.
 
 ## Tricks

@@ -1,23 +1,31 @@
-// Runs transcriptions one at a time and keeps the model loaded.
-import { hasModel, downloadModel, readModel, MODEL_BYTES } from "./model-store.js";
-import { createParakeet } from "./parakeet.js";
+// Runs transcriptions one at a time and keeps the last model used loaded.
+import { hasModel, downloadModel, readModel, modelBytes } from "./model-store.js";
+import { MODELS } from "./models.js";
 import { PADDING_SECONDS, SAMPLE_RATE, splitAudio } from "./split.js";
+import { createTransducer } from "./transducer.js";
 
 let engine = null; // promise of the loaded model
+let loaded = null; // which one it is
 let queue = Promise.resolve();
 const cancelled = new Set();
 
-async function transcribe({ job, samples, allowDownload }) {
+async function transcribe({ job, model, samples, allowDownload }) {
   const send = (message) => postMessage({ job, ...message });
   try {
     if (cancelled.has(job)) return;
-    if (!engine) {
-      if (!(await hasModel())) {
-        if (!allowDownload) return send({ type: "need-model", bytes: MODEL_BYTES });
-        await downloadModel((received) => send({ type: "download", received, total: MODEL_BYTES }));
+    if (!engine || loaded !== model) {
+      if (!(await hasModel(model))) {
+        if (!allowDownload) return send({ type: "need-model" });
+        const total = modelBytes(model);
+        await downloadModel(model, (received) => send({ type: "download", received, total }));
       }
       send({ type: "loading" });
-      engine = readModel().then(createParakeet);
+      // Only one fits comfortably in memory.
+      const previous = engine;
+      engine = null;
+      await (await previous)?.release();
+      loaded = model;
+      engine = readModel(model).then((files) => createTransducer(files, MODELS[model]));
       engine.catch(() => { engine = null; });
     }
     const { run } = await engine;
@@ -31,7 +39,7 @@ async function transcribe({ job, samples, allowDownload }) {
         words.push({ text, time: Math.max(0, part.start + time - PADDING_SECONDS) });
       }
     }
-    send({ type: "done", words, duration });
+    send({ type: "done", words, duration, model });
   } catch (err) {
     // No details about the audio or the text.
     send({ type: "error", code: err?.code ?? "engine", detail: String(err?.message ?? err).slice(0, 200) });

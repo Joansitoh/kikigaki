@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kikigaki",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Transcribes WhatsApp voice notes on this PC, without sending them to any service.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAybzeKjwRLJb435q6+creU+L9B8IGEdqkw3LGrXhswlp/S2crWdxn42MNNJYh8Wor34wdPpy60OLzML0VY0TslHZgejsUtNp4PJscuizpUg2oPBehb/smtKs8ekBlWZvCKmy1Uorlw901fmNWako8yFMYXTp9b0z+gmvMulrwAi78ZwXnneJr+bBtTp8nUW2ncGn1Va37z79tmLPI8r22LPrBtGp6kEf0aLkTYcvV/4Vj9c17cGZfBsb9NElB+SzRZm491c5JIvMUFHh5PsmNYLWfsXjCYEH5oS+b92wTCQUwVmOTQd1/0IQdN225IiVyAUcDLI/oWBqipZIVxmV1bQIDAQAB",
   "background": { "service_worker": "service-worker.js" },
@@ -14,7 +14,7 @@
     },
     {
       "matches": ["https://web.whatsapp.com/*"],
-      "js": ["whatsapp/dom.js", "strings.js", "view.js", "content.js"],
+      "js": ["whatsapp/dom.js", "strings.js", "flags.js", "view.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

@@ -2,6 +2,12 @@
 
 Versions follow [SemVer](https://semver.org/). The number comes from `extension/manifest.json`.
 
+## 0.4.0
+
+- **Catalan and Basque**, each with its own model. The new **Language** button below a transcript shows what each model understands, with flags, and changes it.
+- After changing it, the same note can be transcribed again.
+- Downloaded models can be deleted from the same list to free the space.
+
 ## 0.3.0
 
 - Glosa is now called **Kikigaki**. The installer is now `kikigaki-0.3.0-windows-setup.exe`, with the version in its name.

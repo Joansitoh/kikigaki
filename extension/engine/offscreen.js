@@ -1,5 +1,8 @@
 // Receives audio from the page, decodes it and hands it to the worker.
-// A worker can't decode audio, and this document must not block.
+// A worker can't decode audio, and this document must not block. It also keeps
+// which model is chosen and deletes the downloaded ones.
+import { deleteModel, hasModel, modelBytes, storedBytes } from "./model-store.js";
+import { DEFAULT_MODEL, MODELS } from "./models.js";
 
 const SAMPLE_RATE = 16000;
 const IDLE_MS = 5 * 60 * 1000; // the model takes a lot of memory: drop it when unused
@@ -36,6 +39,34 @@ function finish(job) {
   if (jobs.size === 0) idleTimer = setTimeout(stopWorker, IDLE_MS);
 }
 
+function selectedModel() {
+  const id = localStorage.getItem("model");
+  return Object.hasOwn(MODELS, id) ? id : DEFAULT_MODEL;
+}
+
+async function listModels() {
+  const models = await Promise.all(Object.entries(MODELS).map(async ([id, { languages }]) => (
+    { id, languages, bytes: modelBytes(id), downloaded: await hasModel(id), stored: await storedBytes(id) }
+  )));
+  return { models, selected: selectedModel() };
+}
+
+async function changeModels({ action, id }) {
+  if (action === "select" && Object.hasOwn(MODELS, id)) localStorage.setItem("model", id);
+  if (action === "delete" && Object.hasOwn(MODELS, id)) {
+    if (jobs.size > 0) return { ...(await listModels()), error: "busy" };
+    stopWorker(); // it may have this model in memory
+    await deleteModel(id);
+  }
+  return listModels();
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== "models") return;
+  changeModels(message).then(sendResponse, () => sendResponse(null));
+  return true;
+});
+
 async function decode(bytes) {
   const context = new OfflineAudioContext(1, 1, SAMPLE_RATE);
   const buffer = await context.decodeAudioData(bytes.buffer);
@@ -71,7 +102,7 @@ chrome.runtime.onConnect.addListener((port) => {
     }
     if (!jobs.has(job)) return;
     getWorker().postMessage(
-      { type: "transcribe", job, samples, allowDownload: message.allowDownload === true },
+      { type: "transcribe", job, model: selectedModel(), samples, allowDownload: message.allowDownload === true },
       [samples.buffer],
     );
   });

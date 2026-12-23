@@ -165,6 +165,7 @@
 </div>
 
 <script src="../extension/strings.js"></script>
+<script src="../extension/flags.js"></script>
 <script src="../extension/view.js"></script>
 <script src="../extension/whatsapp/dom.js"></script>
 <script>
@@ -238,9 +239,18 @@ function voiceNote(id, { duration, sent, script, avatar }) {
   play.onclick = () => setPlaying(!playing);
 
   // The same states that content.js shows.
-  const idle = { label: kikigakiStrings.transcribe, words: [], status: "", action: "", open: false, busy: false, downloading: false, copy: false };
+  const idle = { label: kikigakiStrings.transcribe, words: [], status: "", action: "", open: false, busy: false, downloading: false, copy: false, choosing: false };
+  const library = {
+    selected: "european",
+    models: [
+      { id: "european", languages: ["es", "en", "fr", "de", "it", "pt", "nl", "pl", "ro", "uk", "ru", "el", "cs", "hu", "sv", "da", "fi", "bg", "hr", "sk", "sl", "lt", "lv", "et", "mt"], bytes: 660e6, stored: 660e6, downloaded: true },
+      { id: "catalan", languages: ["ca", "es"], bytes: 209e6, stored: 0, downloaded: false },
+      { id: "basque", languages: ["eu"], bytes: 725e6, stored: 0, downloaded: false },
+    ],
+  };
   const busy = { ...idle, label: kikigakiStrings.transcribing, open: true, busy: true };
-  const finished = (open) => ({ ...idle, label: open ? kikigakiStrings.hide : kikigakiStrings.show, words, open, copy: true });
+  const finished = (open) => ({ ...idle, label: open ? kikigakiStrings.hide : kikigakiStrings.show, words, open, copy: true, library, choosing });
+  let choosing = false;
   let state = "idle";
   async function transcribe() {
     state = "busy";
@@ -261,6 +271,9 @@ function voiceNote(id, { duration, sent, script, avatar }) {
     onAction() {},
     onWord(time) { position = time; show(); },
     onCopy: async () => {},
+    onChoose() { choosing = !choosing; view.render(finished(true)); },
+    onSelect() {},
+    onDelete() {},
   });
   kikigakiDom.attach(note, view.button, view.panel);
   view.render(idle, { animate: false });

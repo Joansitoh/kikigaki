@@ -1,22 +1,14 @@
-// Downloads the model once, checks its hash and keeps it in the extension's
+// Downloads each model once, checks its hash and keeps it in the extension's
 // private storage. The only thing requested from the Internet.
-const BASE =
-  "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/2b137ccbd5ba5421c1e1391a227af0ab94a9beb5/";
+import { MODELS } from "./models.js";
 
-const FILES = {
-  encoder: { name: "encoder-model.int8.onnx", size: 636386400, sha256: "e8d4ad9e39f32d3fa75d7b688bd125fb9e4e471f84ef633254d8407982c80642" },
-  decoder: { name: "decoder_joint-model.int8.onnx", size: 23543873, sha256: "d72f8bc415771d70a03ce0bc5cb4d585ea1affb38d6c8177b44552915e5863b6" },
-  features: { name: "nemo128.onnx", size: 138778, sha256: "52a876971ab68a567d3654ae5790234601146ca2808381204e00fdc5b99a3c07" },
-  vocab: { name: "vocab.txt", size: 93939, sha256: "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d" },
-};
-
-export const MODEL_BYTES = Object.values(FILES).reduce((sum, f) => sum + f.size, 0);
+export const modelBytes = (id) => Object.values(MODELS[id].files).reduce((sum, file) => sum + file.size, 0);
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
-async function directory() {
+async function directory(id) {
   const root = await navigator.storage.getDirectory();
-  return root.getDirectoryHandle("parakeet-tdt-0.6b-v3", { create: true });
+  return root.getDirectoryHandle(MODELS[id].folder, { create: true });
 }
 
 async function sizeOf(dir, name) {
@@ -28,20 +20,32 @@ async function sizeOf(dir, name) {
 }
 
 // A file only loses its .part suffix once its hash is correct.
-export async function hasModel() {
-  const dir = await directory();
-  for (const file of Object.values(FILES)) if ((await sizeOf(dir, file.name)) !== file.size) return false;
+export async function hasModel(id) {
+  const dir = await directory(id);
+  for (const file of Object.values(MODELS[id].files)) if ((await sizeOf(dir, file.name)) !== file.size) return false;
   return true;
 }
 
-async function downloadFile(dir, file, onBytes) {
+// What it takes on disk, unfinished downloads included.
+export async function storedBytes(id) {
+  let bytes = 0;
+  for await (const handle of (await directory(id)).values()) bytes += (await handle.getFile()).size;
+  return bytes;
+}
+
+export async function deleteModel(id) {
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry(MODELS[id].folder, { recursive: true });
+}
+
+async function downloadFile(dir, base, file, onBytes) {
   const handle = await dir.getFileHandle(`${file.name}.part`, { create: true });
   const access = await handle.createSyncAccessHandle();
   try {
     let offset = access.getSize();
     if (offset > file.size) access.truncate((offset = 0));
     if (offset < file.size) {
-      const response = await fetch(BASE + file.name, {
+      const response = await fetch(base + file.name, {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         cache: "no-store",
@@ -74,13 +78,14 @@ async function downloadFile(dir, file, onBytes) {
   await handle.move(file.name);
 }
 
-export async function downloadModel(onProgress) {
-  const dir = await directory();
+export async function downloadModel(id, onProgress) {
+  const { base, files } = MODELS[id];
+  const dir = await directory(id);
   let before = 0;
   let lastReport = 0;
-  for (const file of Object.values(FILES)) {
+  for (const file of Object.values(files)) {
     if ((await sizeOf(dir, file.name)) !== file.size) {
-      await downloadFile(dir, file, (bytes) => {
+      await downloadFile(dir, base, file, (bytes) => {
         const now = performance.now();
         if (now - lastReport < 250) return;
         lastReport = now;
@@ -92,14 +97,15 @@ export async function downloadModel(onProgress) {
   }
 }
 
-export async function readModel() {
-  const dir = await directory();
+export async function readModel(id) {
+  const { files, features } = MODELS[id];
+  const dir = await directory(id);
   const file = async ({ name }) => (await dir.getFileHandle(name)).getFile();
-  const bytes = async (f) => new Uint8Array(await (await file(f)).arrayBuffer());
+  const bytes = async (source) => new Uint8Array(await source.arrayBuffer());
   return {
-    encoder: await bytes(FILES.encoder),
-    decoder: await bytes(FILES.decoder),
-    features: await bytes(FILES.features),
-    vocab: await (await file(FILES.vocab)).text(),
+    encoder: await bytes(await file(files.encoder)),
+    decoder: await bytes(await file(files.decoder)),
+    features: await bytes(await fetch(new URL(`../vendor/onnx-asr/${features}`, import.meta.url))),
+    vocab: await (await file(files.vocab)).text(),
   };
 }

@@ -6,12 +6,23 @@ const NO_WORDS = [];
 
 const notes = new Map(); // message key -> { state, ... }
 const views = new WeakMap(); // note element -> { key, view }
+let library = null; // { models, selected, error }, as the engine tells it
 
 const megabytes = (bytes) => Math.round(bytes / 1e6);
 const fail = (code) => Object.assign(new Error(code), { code });
 
+const chosenModel = () => library?.models.find(({ id }) => id === library.selected);
+
+// The chosen model isn't the one that wrote this text.
+const isOutdated = (entry) => entry.state === "done" && library !== null && entry.model !== library.selected;
+
 function describe(entry) {
-  const base = { label: kikigakiStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false };
+  const base = {
+    label: kikigakiStrings.transcribe, words: NO_WORDS, status: "", action: "", open: true, busy: false, downloading: false, copy: false,
+    library, choosing: entry?.choosing === true && library !== null,
+  };
+  const chosen = chosenModel();
+  const download = chosen && !chosen.downloaded ? kikigakiStrings.download : "";
   const busy = { ...base, busy: true, label: kikigakiStrings.transcribing };
   switch (entry?.state) {
     case "audio": return { ...busy, status: kikigakiStrings.readingAudio };
@@ -35,16 +46,17 @@ function describe(entry) {
       return {
         ...base,
         label: kikigakiStrings.close,
-        status: kikigakiStrings.needModel(megabytes(entry.bytes)),
-        action: kikigakiStrings.download,
+        status: download && kikigakiStrings.needModel(megabytes(chosen.bytes)),
+        action: download || kikigakiStrings.transcribe,
       };
     case "done":
-      if (!entry.words.length) return { ...base, status: kikigakiStrings.noSpeech, action: kikigakiStrings.retry };
+      if (!entry.words.length) return { ...base, status: kikigakiStrings.noSpeech, action: (isOutdated(entry) && download) || kikigakiStrings.retry };
       return {
         ...base,
         label: entry.open ? kikigakiStrings.hide : kikigakiStrings.show,
         words: entry.words,
         status: entry.notice ?? "",
+        action: isOutdated(entry) ? download || kikigakiStrings.transcribeAgain : "",
         open: entry.open,
         copy: true,
       };
@@ -62,6 +74,19 @@ function update(key, entry) {
   }
 }
 
+// Asks the engine for the models, or to choose or delete one. Every note shows
+// the same list.
+async function updateModels(action, id) {
+  if (!chrome.runtime?.id) throw fail("reloaded");
+  const engine = await chrome.runtime.sendMessage({ type: "ensure-engine" });
+  if (!engine?.ok) throw fail("engine");
+  library = (await chrome.runtime.sendMessage({ type: "models", action, id })) ?? library;
+  for (const note of kikigakiDom.findVoiceNotes()) {
+    const shown = views.get(note);
+    if (shown && notes.has(shown.key)) shown.view.render(describe(notes.get(shown.key)));
+  }
+}
+
 async function transcribe(note, key, allowDownload = false) {
   try {
     update(key, { state: "audio" });
@@ -75,9 +100,17 @@ async function transcribe(note, key, allowDownload = false) {
     port.onDisconnect.addListener(() => {
       if (!FINAL_STATES.includes(notes.get(key)?.state)) update(key, { state: "error", code: "engine" });
     });
-    port.onMessage.addListener(({ type, job, ...rest }) => {
-      update(key, { state: type, open: true, ...rest });
-      if (FINAL_STATES.includes(type)) port.disconnect();
+    port.onMessage.addListener(async ({ type, job, ...rest }) => {
+      if (FINAL_STATES.includes(type)) {
+        // The note shows which models there are and whether they are downloaded.
+        try {
+          await updateModels();
+        } catch (err) {
+          if (type === "need-model") [type, rest] = ["error", { code: err?.code ?? "engine" }];
+        }
+        port.disconnect();
+      }
+      update(key, { state: type, open: true, choosing: type === "need-model", ...rest });
     });
     port.postMessage({ audio: audio.toBase64(), allowDownload });
   } catch (err) {
@@ -88,6 +121,7 @@ async function transcribe(note, key, allowDownload = false) {
 function createView(note) {
   const shown = { key: null, view: null };
   const entry = () => notes.get(shown.key);
+  const changeModels = (action, id) => updateModels(action, id).catch((err) => update(shown.key, { state: "error", code: err?.code ?? "engine" }));
   shown.view = createKikigakiView({
     onToggle() {
       const { state, words, open } = entry() ?? {};
@@ -95,7 +129,15 @@ function createView(note) {
       else if (state === "need-model") update(shown.key, null);
       else transcribe(note, shown.key);
     },
-    onAction: () => transcribe(note, shown.key, entry()?.state === "need-model" || entry()?.code === "download"),
+    // Only downloads when the button said so.
+    onAction: () => transcribe(note, shown.key, entry().state === "need-model" || entry().code === "download" || isOutdated(entry())),
+    async onChoose() {
+      const choosing = !entry().choosing;
+      update(shown.key, { ...entry(), choosing });
+      if (choosing) await changeModels();
+    },
+    onSelect: (id) => changeModels("select", id),
+    onDelete: (id) => changeModels("delete", id),
     onWord(time) {
       const { duration, notice } = entry();
       const next = kikigakiDom.seek(note, time, duration) ? undefined : kikigakiStrings.playFirst;
